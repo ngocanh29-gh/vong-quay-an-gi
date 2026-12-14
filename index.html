@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vòng Quay Quyết Định Ăn Gì — Three.js &amp; D3.js</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --navy: #1e3a5f;
+      --coral: #e63946;
+      --coral-hover: #d62839;
+      --amber: #f59e0b;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px 14px 36px;
+    }
+
+    header.topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3.6vw, 1.85rem);
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--navy);
+    }
+
+    .badge.demo {
+      background: #fef3c7;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 40px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #ffffff;
+      font-size: 1rem;
+      padding: 12px 22px;
+      min-height: 46px;
+      box-shadow: 0 6px 16px rgba(230, 57, 70, 0.26);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--coral-hover);
+      border-color: var(--coral-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--navy);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .page {
+        padding: 22px 20px 44px;
+      }
+      .main-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+
+    .card-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Three.js Stage */
+    .stage-wrapper {
+      padding: 0 10px; /* chừa vùng cuộn trang trên điện thoại */
+    }
+
+    .stage-box {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #eef2f6 100%);
+      border: 1px solid var(--border);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (min-width: 600px) {
+      .stage-box {
+        height: 400px;
+      }
+    }
+
+    .stage-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-hud {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--navy);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-pill.live {
+      color: var(--coral);
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background: #fff7ed;
+      color: #9a3412;
+      gap: 8px;
+    }
+
+    .webgl-fallback.visible {
+      display: flex;
+    }
+
+    .spin-actions {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .result-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .result-banner.winner {
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .result-dish {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .result-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.15);
+    }
+
+    .result-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .result-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* D3 Chart */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .d3-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .dish-search {
+      flex: 1 1 190px;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .dish-search:focus {
+      border-color: var(--navy);
+      background: #ffffff;
+    }
+
+    .d3-scroll {
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 4px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    #d3-chart {
+      width: 100%;
+      overflow: visible;
+    }
+
+    #d3-chart svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: manipulation;
+    }
+
+    .legend-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .legend-item:active {
+      background: var(--surface-soft);
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .detail-panel {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 8px 10px;
+    }
+
+    /* Winner Overlay Modal */
+    .winner-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .winner-modal.open {
+      display: flex;
+    }
+
+    .winner-dialog {
+      position: relative;
+      width: min(490px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+      padding: 26px 20px 20px;
+      text-align: center;
+      animation: winnerPop 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    @keyframes winnerPop {
+      from {
+        opacity: 0;
+        transform: scale(0.84) translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .winner-accent {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 8px;
+      background: var(--coral);
+    }
+
+    .winner-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .winner-emoji {
+      font-size: 2.5rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .winner-kicker {
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .winner-name {
+      margin: 0 0 10px;
+      font-size: clamp(1.75rem, 6vw, 2.35rem);
+      line-height: 1.2;
+      font-weight: 800;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    .winner-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .winner-stat {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .winner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .winner-actions .btn {
+      flex: 1 1 150px;
+      min-height: 46px;
+    }
+
+    /* Nearby Places Section */
+    .nearby-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .nearby-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .nearby-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0;
+    }
+
+    .nearby-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .area-select {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      min-height: 34px;
+    }
+
+    .maps-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+      transition: opacity 0.15s ease;
+    }
+
+    .maps-cta:hover {
+      opacity: 0.92;
+    }
+
+    .places-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .place-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .place-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .place-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .place-addr {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .place-link {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--navy);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+    }
+
+    .geo-status {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="title-row">
+        <h1>🎡 Vòng Quay Quyết Định Ăn Gì</h1>
+        <div class="badges">
+          <span class="badge demo">⚠ Dữ liệu minh họa</span>
+          <span class="badge">Three.js 3D + D3.js</span>
+        </div>
+      </div>
+      <p class="subtitle">
+        Xoay vòng quay 3D để chọn món ngẫu nhiên hoặc chạm vào biểu đồ D3.js để xem thống kê và điều hướng tới món yêu thích.
+        <strong>Lưu ý:</strong> Số lượt quay khởi tạo và giá món ăn là <em>dữ liệu minh họa</em>.
+      </p>
+      <div class="controls-bar">
+        <div class="filter-group" id="category-filters" role="group" aria-label="Lọc nhóm món">
+          <button type="button" class="btn active" data-filter="all">Tất cả (200 món)</button>
+          <button type="button" class="btn" data-filter="nuoc">Món nước (40)</button>
+          <button type="button" class="btn" data-filter="com">Cơm &amp; Bún khô (40)</button>
+          <button type="button" class="btn" data-filter="nhanh">Nhanh &amp; Healthy (40)</button>
+          <button type="button" class="btn" data-filter="lau">Lẩu &amp; Nướng (40)</button>
+          <button type="button" class="btn" data-filter="vat">Ăn vặt &amp; Ngọt (40)</button>
+        </div>
+        <button type="button" class="btn btn-secondary" id="reset-btn">Đặt lại số liệu mẫu</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Cột 1: Cảnh 3D Three.js -->
+      <section class="card" aria-label="Vòng quay 3D">
+        <div class="card-header">
+          <h2 class="card-title">Vòng quay 3D tương tác (Three.js)</h2>
+          <span class="card-note" id="drag-mode-note">Kéo trên khung để xoay 3D đủ 360°</span>
+        </div>
+
+        <div class="stage-wrapper">
+          <div class="stage-box" id="stage-box">
+            <div class="stage-hud">
+              <span class="hud-pill" id="hud-hint">👆 Kéo xoay 3D 360° · Chạm vòng để quay</span>
+              <span class="hud-pill live" id="needle-live">Kim chỉ: Phở Bò</span>
+            </div>
+            <div class="webgl-fallback" id="webgl-fallback" role="alert">
+              <strong>Không thể khởi tạo đồ họa WebGL 3D</strong>
+              <span>Trình duyệt hoặc thiết bị đang tắt WebGL / vừa mất ngữ cảnh đồ họa. Bạn vẫn có thể xem và tương tác với biểu đồ D3.js bên cạnh.</span>
+              <button type="button" class="btn btn-secondary" id="retry-webgl-btn">Thử tải lại 3D</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="spin-actions">
+          <div class="action-buttons">
+            <button type="button" class="btn btn-primary" id="spin-btn">🎲 Quay Ngay!</button>
+            <button type="button" class="btn btn-secondary" id="drag-mode-btn">🔄 Kéo: Xoay 3D 360°</button>
+            <button type="button" class="btn btn-secondary" id="reset-view-btn">Căn giữa</button>
+            <button type="button" class="btn btn-secondary" id="sound-btn" aria-pressed="true">🔊 Nhạc quay: Bật</button>
+          </div>
+          <span class="card-note" id="spin-status">Sẵn sàng quay</span>
+        </div>
+
+        <div class="result-banner" id="result-banner" aria-live="polite">
+          <div class="result-dish">
+            <span class="result-dot" id="result-dot"></span>
+            <div>
+              <div class="result-title" id="result-title">Gợi ý hiện tại: Phở Bò</div>
+              <div class="result-meta" id="result-meta">Nhóm: Món nước · Giá tham khảo (minh họa): ~45.000đ</div>
+            </div>
+          </div>
+          <span class="badge" id="result-share">Xác suất: 12,5%</span>
+        </div>
+
+        <div class="nearby-box" id="inline-nearby-box">
+          <div class="nearby-header">
+            <h3 class="nearby-title" id="inline-nearby-title">📍 Quán Phở Bò ngon gần chỗ bạn</h3>
+            <span class="badge demo">Gợi ý minh họa + Google Maps thật</span>
+          </div>
+          <div class="nearby-controls">
+            <button type="button" class="btn btn-secondary btn-sm" id="inline-geo-btn">📍 Định vị gần tôi</button>
+            <select id="inline-area-select" class="area-select" aria-label="Chọn khu vực tìm quán">
+              <option value="hcm">TP.HCM</option>
+              <option value="hn">Hà Nội</option>
+              <option value="dn">Đà Nẵng</option>
+              <option value="ct">Cần Thơ</option>
+            </select>
+          </div>
+          <p class="geo-status" id="inline-geo-status">Bấm "Định vị gần tôi" hoặc chọn khu vực để lọc quán gần nhất (vị trí chỉ dùng tại trình duyệt, không lưu trữ).</p>
+          <a class="maps-cta" id="inline-maps-link" href="https://www.google.com/maps/search/?api=1&query=Ph%E1%BB%9F%20B%C3%B2%20ngon%20g%E1%BA%A7n%20%C4%91%C3%A2y" target="_blank" rel="noopener noreferrer">🗺️ Mở Google Maps tìm quán Phở Bò gần bạn</a>
+          <div class="places-list" id="inline-places-list"></div>
+        </div>
+      </section>
+
+      <!-- Cột 2: Biểu đồ D3.js -->
+      <section class="card" aria-label="Biểu đồ thống kê D3.js">
+        <div class="card-header">
+          <h2 class="card-title">Thống kê lượt quay &amp; Tỷ lệ (D3.js)</h2>
+          <span class="card-note">Chạm vào thanh hoặc chú giải để chọn món</span>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-value" id="kpi-total">12</div>
+            <div class="kpi-label">Tổng lượt (minh họa)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-value" id="kpi-top">Phở Bò</div>
+            <div class="kpi-label">Món trúng nhiều nhất</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-value" id="kpi-prob">12,5%</div>
+            <div class="kpi-label">Xác suất mỗi ô</div>
+          </div>
+        </div>
+
+        <div class="d3-tools">
+          <input type="search" id="dish-search" class="dish-search" placeholder="🔍 Tìm nhanh trong 200 món..." aria-label="Tìm món ăn" />
+          <span class="card-note" id="d3-count-note">Hiển thị 200 món</span>
+        </div>
+
+        <div class="d3-scroll" id="d3-scroll">
+          <div id="d3-chart"></div>
+        </div>
+
+        <div class="legend-box" id="d3-legend" aria-label="Chú giải biểu đồ"></div>
+
+        <div class="detail-panel" id="detail-panel">
+          <span id="detail-text">Chạm một thanh bất kỳ trên biểu đồ để xem chi tiết và xoay vòng quay 3D tới món đó.</span>
+          <button type="button" class="btn btn-secondary" id="focus-dish-btn">Xoay 3D tới món này</button>
+        </div>
+
+        <div class="history-row" id="history-row">
+          <span>Lịch sử gần nhất:</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Trang web tĩnh một file <code>index.html</code> · Chỉ sử dụng Three.js v0.160.0 &amp; D3.js v7.9.0 · Không lưu dữ liệu cá nhân · Dữ liệu hiển thị chỉ mang tính minh họa.
+    </footer>
+  </div>
+
+  <!-- Kết quả lớn hiện giữa màn hình sau khi quay xong -->
+  <div class="winner-modal" id="winner-modal" role="dialog" aria-modal="true" aria-labelledby="modal-dish-name">
+    <div class="winner-dialog">
+      <div class="winner-accent" id="modal-accent"></div>
+      <button type="button" class="winner-close" id="modal-close-btn" aria-label="Đóng thông báo">✕</button>
+      <div class="winner-emoji">🎉🍽️</div>
+      <div class="winner-kicker">Chốt đơn hôm nay ăn</div>
+      <h2 class="winner-name" id="modal-dish-name">Phở Bò</h2>
+      <div class="winner-chips">
+        <span class="badge" id="modal-category">Món nước</span>
+        <span class="badge demo" id="modal-price">Tham khảo: ~45.000đ</span>
+      </div>
+      <p class="winner-stat" id="modal-stat">Đã trúng 4 lượt · Dữ liệu minh họa</p>
+      <div class="nearby-box" style="margin-top:0;margin-bottom:14px;">
+        <div class="nearby-header">
+          <h3 class="nearby-title" id="modal-nearby-title">📍 Quán ngon gần chỗ bạn</h3>
+          <span class="badge demo">Minh họa + Maps thật</span>
+        </div>
+        <div class="nearby-controls">
+          <button type="button" class="btn btn-secondary btn-sm" id="modal-geo-btn">📍 Định vị gần tôi</button>
+          <select id="modal-area-select" class="area-select" aria-label="Chọn khu vực tìm quán trong hộp kết quả">
+            <option value="hcm">TP.HCM</option>
+            <option value="hn">Hà Nội</option>
+            <option value="dn">Đà Nẵng</option>
+            <option value="ct">Cần Thơ</option>
+          </select>
+        </div>
+        <p class="geo-status" id="modal-geo-status">Chưa bật GPS: hiển thị gợi ý theo khu vực đã chọn hoặc mở Google Maps để định vị trực tiếp.</p>
+        <a class="maps-cta" id="modal-maps-link" href="https://www.google.com/maps/search/?api=1&query=Ph%E1%BB%9F%20B%C3%B2%20ngon%20g%E1%BA%A7n%20%C4%91%C3%A2y" target="_blank" rel="noopener noreferrer">🗺️ Mở Google Maps tìm quán gần bạn ngay</a>
+        <div class="places-list" id="modal-places-list"></div>
+      </div>
+      <div class="winner-actions">
+        <button type="button" class="btn btn-primary" id="modal-respin-btn">🎲 Quay lại ngay</button>
+        <button type="button" class="btn btn-secondary" id="modal-ok-btn">👍 Chốt món này!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // Dữ liệu minh họa ban đầu: 116 món ăn (16 món cơ bản + 100 món nâng cấp, không máy chủ, không dữ liệu cá nhân)
+      const BASE_DISHES = [
+        // 1. Món nước & Súp (24 món)
+        { id: "pho", name: "Phở Bò", shortName: "Phở Bò", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#E63946", initialCount: 3 },
+        { id: "bunbo", name: "Bún Bò Huế", shortName: "Bún Bò Huế", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#8B5CF6", initialCount: 2 },
+        { id: "miquang", name: "Mì Quảng", shortName: "Mì Quảng", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#3B82F6", initialCount: 2 },
+        { id: "hutieu", name: "Hủ Tiếu Nam Vang", shortName: "Hủ Tiếu", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#06B6D4", initialCount: 1 },
+        { id: "banhcanh", name: "Bánh Canh Cua", shortName: "Bánh Canh", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "bunrieu", name: "Bún Riêu Cua", shortName: "Bún Riêu", category: "nuoc", categoryLabel: "Món nước", price: "40.000đ", color: "#DC2626", initialCount: 2 },
+        { id: "bunmoc", name: "Bún Mọc Sườn", shortName: "Bún Mọc", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#10B981", initialCount: 1 },
+        { id: "phoga", name: "Phở Gà Ta", shortName: "Phở Gà", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#D97706", initialCount: 1 },
+        { id: "bunthang", name: "Bún Thang Hà Nội", shortName: "Bún Thang", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "bunca", name: "Bún Cá Hải Phòng", shortName: "Bún Cá", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#2563EB", initialCount: 1 },
+        { id: "bunmam", name: "Bún Mắm Miền Tây", shortName: "Bún Mắm", category: "nuoc", categoryLabel: "Món nước", price: "55.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "chaolong", name: "Cháo Lòng Nóng", shortName: "Cháo Lòng", category: "nuoc", categoryLabel: "Món nước", price: "35.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "chaoga", name: "Cháo Gà Đậu Xanh", shortName: "Cháo Gà", category: "nuoc", categoryLabel: "Món nước", price: "35.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "chaosuon", name: "Cháo Sườn Quẩy", shortName: "Cháo Sườn", category: "nuoc", categoryLabel: "Món nước", price: "30.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "supcua", name: "Súp Cua Óc Heo", shortName: "Súp Cua", category: "nuoc", categoryLabel: "Món nước", price: "35.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "mienga", name: "Miến Gà Măng Khô", shortName: "Miến Gà", category: "nuoc", categoryLabel: "Món nước", price: "40.000đ", color: "#059669", initialCount: 1 },
+        { id: "mienluon", name: "Miến Lươn Nghệ An", shortName: "Miến Lươn", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#B45309", initialCount: 1 },
+        { id: "mivanthan", name: "Mì Hoành Thánh", shortName: "Mì Hoành Thánh", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#4F46E5", initialCount: 1 },
+        { id: "micay", name: "Mì Cay 7 Cấp Độ", shortName: "Mì Cay", category: "nuoc", categoryLabel: "Món nước", price: "55.000đ", color: "#B91C1C", initialCount: 2 },
+        { id: "ramen", name: "Ramen Tonkotsu", shortName: "Ramen", category: "nuoc", categoryLabel: "Món nước", price: "75.000đ", color: "#9333EA", initialCount: 1 },
+        { id: "udon", name: "Mì Udon Tempura", shortName: "Udon", category: "nuoc", categoryLabel: "Món nước", price: "65.000đ", color: "#0369A1", initialCount: 1 },
+        { id: "banhdacua", name: "Bánh Đa Cua", shortName: "Bánh Đa Cua", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "bunthai", name: "Bún Thái Hải Sản", shortName: "Bún Thái", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#BE123C", initialCount: 1 },
+        { id: "hutieumi", name: "Hủ Tiếu Mì Xá Xíu", shortName: "Hủ Tiếu Mì", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#0F766E", initialCount: 1 },
+        { id: "bundocmung", name: "Bún Dọc Mùng Sườn", shortName: "Bún Dọc Mùng", category: "nuoc", categoryLabel: "Món nước", price: "40.000đ", color: "#15803D", initialCount: 1 },
+        { id: "bunoc", name: "Bún Ốc Chuối Đậu", shortName: "Bún Ốc", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "buncarophi", name: "Bún Cá Rô Đồng", shortName: "Bún Cá Rô", category: "nuoc", categoryLabel: "Món nước", price: "40.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "bunsua", name: "Bún Sứa Nha Trang", shortName: "Bún Sứa", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#0891B2", initialCount: 1 },
+        { id: "bunsuonchua", name: "Bún Sườn Chua", shortName: "Bún Sườn Chua", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "phogialai", name: "Phở Khô Gia Lai", shortName: "Phở Hai Tô", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#D97706", initialCount: 1 },
+        { id: "hutieumytho", name: "Hủ Tiếu Mỹ Tho", shortName: "Hủ Tiếu Mỹ Tho", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "hutieuca", name: "Hủ Tiếu Cá Lóc", shortName: "Hủ Tiếu Cá", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#2563EB", initialCount: 1 },
+        { id: "banhcanhca", name: "Bánh Canh Cá Lóc", shortName: "BC Cá Lóc", category: "nuoc", categoryLabel: "Món nước", price: "45.000đ", color: "#0369A1", initialCount: 1 },
+        { id: "banhcanhghe", name: "Bánh Canh Ghẹ", shortName: "BC Ghẹ", category: "nuoc", categoryLabel: "Món nước", price: "60.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "mivittiem", name: "Mì Vịt Tiềm Thuốc Bắc", shortName: "Mì Vịt Tiềm", category: "nuoc", categoryLabel: "Món nước", price: "75.000đ", color: "#7C2D12", initialCount: 1 },
+        { id: "mibodailoan", name: "Mì Bò Đài Loan", shortName: "Mì Bò Đài Loan", category: "nuoc", categoryLabel: "Món nước", price: "75.000đ", color: "#991B1B", initialCount: 1 },
+        { id: "mienngan", name: "Miến Ngan Chặt", shortName: "Miến Ngan", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#4D7C0F", initialCount: 1 },
+        { id: "chaobaongu", name: "Cháo Bào Ngư Hải Sản", shortName: "Cháo Bào Ngư", category: "nuoc", categoryLabel: "Món nước", price: "85.000đ", color: "#6D28D9", initialCount: 1 },
+        { id: "chaoech", name: "Cháo Ếch Singapore", shortName: "Cháo Ếch", category: "nuoc", categoryLabel: "Món nước", price: "65.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "phosotvang", name: "Phở Bò Sốt Vang", shortName: "Phở Sốt Vang", category: "nuoc", categoryLabel: "Món nước", price: "50.000đ", color: "#BE123C", initialCount: 1 },
+
+        // 2. Cơm, Xôi & Bún/Mì khô (24 món)
+        { id: "comtam", name: "Cơm Tấm Sườn", shortName: "Cơm Tấm", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#F59E0B", initialCount: 3 },
+        { id: "comga", name: "Cơm Gà Xối Mỡ", shortName: "Cơm Gà", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#EC4899", initialCount: 2 },
+        { id: "buncha", name: "Bún Chả Hà Nội", shortName: "Bún Chả", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#10B981", initialCount: 2 },
+        { id: "bunthit", name: "Bún Thịt Nướng", shortName: "Bún Thịt", category: "com", categoryLabel: "Cơm & Bún khô", price: "40.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "mixao", name: "Mì Xào Bò", shortName: "Mì Xào Bò", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#6366F1", initialCount: 1 },
+        { id: "comchien", name: "Cơm Chiên Dương Châu", shortName: "Cơm Dương Châu", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#EA580C", initialCount: 2 },
+        { id: "comchienhs", name: "Cơm Chiên Hải Sản", shortName: "Cơm Hải Sản", category: "com", categoryLabel: "Cơm & Bún khô", price: "55.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "comboluclac", name: "Cơm Bò Lúc Lắc", shortName: "Bò Lúc Lắc", category: "com", categoryLabel: "Cơm & Bún khô", price: "60.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "comsuonbi", name: "Cơm Sườn Bì Chả", shortName: "Sườn Bì Chả", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#D97706", initialCount: 1 },
+        { id: "comcakho", name: "Cơm Niêu Cá Kho Tộ", shortName: "Cá Kho Tộ", category: "com", categoryLabel: "Cơm & Bún khô", price: "55.000đ", color: "#92400E", initialCount: 1 },
+        { id: "comchay", name: "Cơm Cháy Kho Quẹt", shortName: "Kho Quẹt", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#B45309", initialCount: 1 },
+        { id: "bibimbap", name: "Cơm Trộn Bibimbap", shortName: "Bibimbap", category: "com", categoryLabel: "Cơm & Bún khô", price: "60.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "comcari", name: "Cơm Cà Ri Gà Nhật", shortName: "Cơm Cà Ri", category: "com", categoryLabel: "Cơm & Bún khô", price: "65.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "comvit", name: "Cơm Vịt Quay Tiêu", shortName: "Cơm Vịt Quay", category: "com", categoryLabel: "Cơm & Bún khô", price: "55.000đ", color: "#9F1239", initialCount: 1 },
+        { id: "comsuonnon", name: "Cơm Sườn Non Rim", shortName: "Sườn Rim", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "xoixeo", name: "Xôi Xéo Chả Lụa", shortName: "Xôi Xéo", category: "com", categoryLabel: "Cơm & Bún khô", price: "25.000đ", color: "#A16207", initialCount: 1 },
+        { id: "xoiman", name: "Xôi Mặn Thập Cẩm", shortName: "Xôi Mặn", category: "com", categoryLabel: "Cơm & Bún khô", price: "30.000đ", color: "#7C2D12", initialCount: 1 },
+        { id: "xoiga", name: "Xôi Gà Xé Phay", shortName: "Xôi Gà", category: "com", categoryLabel: "Cơm & Bún khô", price: "35.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "bundau", name: "Bún Đậu Mắm Tôm", shortName: "Bún Đậu", category: "com", categoryLabel: "Cơm & Bún khô", price: "55.000đ", color: "#7C3AED", initialCount: 2 },
+        { id: "bunbonambo", name: "Bún Bò Nam Bộ", shortName: "Bún Bò Trộn", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#059669", initialCount: 1 },
+        { id: "caolau", name: "Cao Lầu Hội An", shortName: "Cao Lầu", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#4338CA", initialCount: 1 },
+        { id: "miybobam", name: "Mì Ý Sốt Bò Băm", shortName: "Mì Ý Bò Băm", category: "com", categoryLabel: "Cơm & Bún khô", price: "55.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "mitron", name: "Mì Trộn Trứng Lòng Đào", shortName: "Mì Trộn", category: "com", categoryLabel: "Cơm & Bún khô", price: "40.000đ", color: "#2563EB", initialCount: 1 },
+        { id: "photron", name: "Phở Trộn Chua Ngọt", shortName: "Phở Trộn", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#0891B2", initialCount: 1 },
+        { id: "comthitkho", name: "Cơm Thịt Kho Tàu", shortName: "Thịt Kho Tàu", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#B45309", initialCount: 1 },
+        { id: "comsuonxao", name: "Cơm Sườn Xào Chua Ngọt", shortName: "Sườn Chua Ngọt", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "comgaroti", name: "Cơm Gà Rô Ti", shortName: "Gà Rô Ti", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#D97706", initialCount: 1 },
+        { id: "comchaytc", name: "Cơm Chay Thập Cẩm", shortName: "Cơm Chay", category: "com", categoryLabel: "Cơm & Bún khô", price: "35.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "comrangdua", name: "Cơm Rang Dưa Bò", shortName: "Rang Dưa Bò", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "comrangkimchi", name: "Cơm Rang Kim Chi", shortName: "Rang Kim Chi", category: "com", categoryLabel: "Cơm & Bún khô", price: "50.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "comluon", name: "Cơm Lươn Nhật Unadon", shortName: "Cơm Lươn Nhật", category: "com", categoryLabel: "Cơm & Bún khô", price: "95.000đ", color: "#92400E", initialCount: 1 },
+        { id: "comkatsu", name: "Cơm Thịt Heo Katsudon", shortName: "Cơm Katsudon", category: "com", categoryLabel: "Cơm & Bún khô", price: "70.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "xoikhuc", name: "Xôi Khúc Nóng", shortName: "Xôi Khúc", category: "com", categoryLabel: "Cơm & Bún khô", price: "25.000đ", color: "#15803D", initialCount: 1 },
+        { id: "xoithitkho", name: "Xôi Thịt Kho Trứng", shortName: "Xôi Thịt Kho", category: "com", categoryLabel: "Cơm & Bún khô", price: "35.000đ", color: "#9A3412", initialCount: 1 },
+        { id: "xoilac", name: "Xôi Lạc Muối Vừng", shortName: "Xôi Lạc", category: "com", categoryLabel: "Cơm & Bún khô", price: "20.000đ", color: "#A16207", initialCount: 1 },
+        { id: "bunchagio", name: "Bún Chả Giò Thịt Nướng", shortName: "Bún Chả Giò", category: "com", categoryLabel: "Cơm & Bún khô", price: "45.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "bunxaochay", name: "Bún Xào Chay Đậu Hũ", shortName: "Bún Xào Chay", category: "com", categoryLabel: "Cơm & Bún khô", price: "35.000đ", color: "#059669", initialCount: 1 },
+        { id: "mixaogion", name: "Mì Xào Giòn Hải Sản", shortName: "Mì Xào Giòn", category: "com", categoryLabel: "Cơm & Bún khô", price: "60.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "miykemnam", name: "Mì Ý Sốt Kem Nấm", shortName: "Mì Ý Kem Nấm", category: "com", categoryLabel: "Cơm & Bún khô", price: "65.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "mienxaocua", name: "Miến Xào Cua Bể", shortName: "Miến Xào Cua", category: "com", categoryLabel: "Cơm & Bún khô", price: "70.000đ", color: "#BE123C", initialCount: 1 },
+
+        // 3. Nhanh, Cuốn & Healthy (23 món)
+        { id: "banhmi", name: "Bánh Mì Thịt", shortName: "Bánh Mì", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "30.000đ", color: "#F97316", initialCount: 2 },
+        { id: "salad", name: "Salad Ức Gà", shortName: "Salad Ức Gà", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#14B8A6", initialCount: 1 },
+        { id: "goicuon", name: "Gỏi Cuốn Tôm Thịt", shortName: "Gỏi Cuốn", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "35.000đ", color: "#22C55E", initialCount: 1 },
+        { id: "banhcuon", name: "Bánh Cuốn Nóng", shortName: "Bánh Cuốn", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "35.000đ", color: "#A855F7", initialCount: 1 },
+        { id: "sushi", name: "Sushi / Cơm Cuộn", shortName: "Sushi", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "65.000đ", color: "#0EA5E9", initialCount: 1 },
+        { id: "garan", name: "Gà Rán & Khoai", shortName: "Gà Rán", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "70.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "banhmichao", name: "Bánh Mì Chảo", shortName: "Bánh Mì Chảo", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "banhmiheo", name: "Bánh Mì Heo Quay", shortName: "BM Heo Quay", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "35.000đ", color: "#B45309", initialCount: 1 },
+        { id: "banhmixiumai", name: "Bánh Mì Xíu Mại", shortName: "BM Xíu Mại", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "30.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "banhbao", name: "Bánh Bao Trứng Cút", shortName: "Bánh Bao", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "25.000đ", color: "#4F46E5", initialCount: 1 },
+        { id: "sandwich", name: "Sandwich Cá Ngừ", shortName: "Sandwich", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "40.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "burger", name: "Burger Bò Phô Mai", shortName: "Burger Bò", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "65.000đ", color: "#D97706", initialCount: 1 },
+        { id: "pizza", name: "Pizza Hải Sản", shortName: "Pizza", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "95.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "taco", name: "Taco Bò Mexico", shortName: "Taco Bò", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "60.000đ", color: "#15803D", initialCount: 1 },
+        { id: "phocuon", name: "Phở Cuốn Ngũ Sắc", shortName: "Phở Cuốn", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "bicuon", name: "Bì Cuốn Thính Gạo", shortName: "Bì Cuốn", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "30.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "bobia", name: "Bò Bía Chấm Tương", shortName: "Bò Bía", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "25.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "pokebowl", name: "Poke Bowl Cá Hồi", shortName: "Poke Bowl", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "85.000đ", color: "#0369A1", initialCount: 1 },
+        { id: "gaolut", name: "Cơm Gạo Lứt Ức Gà", shortName: "Gạo Lứt Gà", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#059669", initialCount: 1 },
+        { id: "ucgaapchao", name: "Ức Gà Áp Chảo", shortName: "Ức Gà Sốt", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "50.000đ", color: "#0891B2", initialCount: 1 },
+        { id: "banhmiden", name: "Bánh Mì Đen Bơ Trứng", shortName: "BM Đen Bơ", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#4D7C0F", initialCount: 1 },
+        { id: "suachuayenmach", name: "Sữa Chua Hy Lạp Yến Mạch", shortName: "Yến Mạch", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "saladcangu", name: "Salad Cá Ngừ Trứng", shortName: "Salad Cá Ngừ", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#0F766E", initialCount: 1 },
+        { id: "banhmipate", name: "Bánh Mì Pate Trứng", shortName: "BM Pate Trứng", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "25.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "banhmiga", name: "Bánh Mì Gà Xé", shortName: "BM Gà Xé", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "30.000đ", color: "#D97706", initialCount: 1 },
+        { id: "banhmichay", name: "Bánh Mì Chay Đậu Hũ", shortName: "BM Chay", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "25.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "banhmithitnguoi", name: "Bánh Mì Thịt Nguội", shortName: "BM Thịt Nguội", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "30.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "sandwichga", name: "Sandwich Gà Teriyaki", shortName: "SW Gà Nướng", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "burgerga", name: "Burger Gà Giòn", shortName: "Burger Gà", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "hotdog", name: "Hotdog Xúc Xích Phô Mai", shortName: "Hotdog", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "40.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "pizzapepperoni", name: "Pizza Xúc Xích Pepperoni", shortName: "Pizza Xúc Xích", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "95.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "kimbap", name: "Kimbap Cuộn Truyền Thống", shortName: "Kimbap", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "40.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "onigiri", name: "Cơm Nắm Onigiri Cá Hồi", shortName: "Onigiri", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "35.000đ", color: "#2563EB", initialCount: 1 },
+        { id: "croissant", name: "Bánh Sừng Bò Trứng Muối", shortName: "Croissant", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "45.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "bagel", name: "Bagel Kem Phô Mai", shortName: "Bagel Phô Mai", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "50.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "saladcaesar", name: "Salad Caesar Gà Nướng", shortName: "Salad Caesar", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "60.000đ", color: "#059669", initialCount: 1 },
+        { id: "saladbo", name: "Salad Bơ Trứng Luộc", shortName: "Salad Bơ", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "cuontaiheo", name: "Gỏi Cuốn Tai Heo", shortName: "Cuốn Tai Heo", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "40.000đ", color: "#15803D", initialCount: 1 },
+        { id: "smoothiebowl", name: "Smoothie Bowl Trái Cây", shortName: "Smoothie Bowl", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "65.000đ", color: "#9333EA", initialCount: 1 },
+        { id: "wrapga", name: "Tortilla Cuộn Ức Gà", shortName: "Wrap Ức Gà", category: "nhanh", categoryLabel: "Nhanh & Healthy", price: "55.000đ", color: "#0891B2", initialCount: 1 },
+
+        // 4. Lẩu, Nướng & Hải sản (22 món)
+        { id: "lauthai", name: "Lẩu Thái Tomyum", shortName: "Lẩu Thái", category: "lau", categoryLabel: "Lẩu & Nướng", price: "180.000đ", color: "#E11D48", initialCount: 2 },
+        { id: "laubonhung", name: "Lẩu Bò Nhúng Dấm", shortName: "Lẩu Bò", category: "lau", categoryLabel: "Lẩu & Nướng", price: "190.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "lauga", name: "Lẩu Gà Lá É", shortName: "Lẩu Gà Lá É", category: "lau", categoryLabel: "Lẩu & Nướng", price: "170.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "laucuadong", name: "Lẩu Riêu Cua Đồng", shortName: "Lẩu Cua Đồng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "180.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "launam", name: "Lẩu Nấm Thanh Đạm", shortName: "Lẩu Nấm", category: "lau", categoryLabel: "Lẩu & Nướng", price: "150.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "laucakeo", name: "Lẩu Cá Kèo Lá Giang", shortName: "Lẩu Cá Kèo", category: "lau", categoryLabel: "Lẩu & Nướng", price: "160.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "lauhaisan", name: "Lẩu Hải Sản Thập Cẩm", shortName: "Lẩu Hải Sản", category: "lau", categoryLabel: "Lẩu & Nướng", price: "220.000đ", color: "#2563EB", initialCount: 1 },
+        { id: "bonuong", name: "Bò Nướng Tảng Sốt Tiêu", shortName: "Bò Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "140.000đ", color: "#991B1B", initialCount: 1 },
+        { id: "suonbbq", name: "Sườn Nướng BBQ", shortName: "Sườn BBQ", category: "lau", categoryLabel: "Lẩu & Nướng", price: "150.000đ", color: "#B45309", initialCount: 1 },
+        { id: "bachihan", name: "Ba Chỉ Nướng Hàn Quốc", shortName: "Ba Chỉ BBQ", category: "lau", categoryLabel: "Lẩu & Nướng", price: "130.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "ganuongmat", name: "Gà Nướng Mật Ong", shortName: "Gà Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "120.000đ", color: "#D97706", initialCount: 1 },
+        { id: "vitquay", name: "Vịt Quay Bắc Kinh", shortName: "Vịt Quay", category: "lau", categoryLabel: "Lẩu & Nướng", price: "160.000đ", color: "#9F1239", initialCount: 1 },
+        { id: "bachtuoc", name: "Bạch Tuộc Nướng Sa Tế", shortName: "Bạch Tuộc", category: "lau", categoryLabel: "Lẩu & Nướng", price: "95.000đ", color: "#BE123C", initialCount: 1 },
+        { id: "tomnuong", name: "Tôm Nướng Muối Ớt", shortName: "Tôm Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "110.000đ", color: "#F97316", initialCount: 1 },
+        { id: "haunuong", name: "Hàu Nướng Phô Mai", shortName: "Hàu Phô Mai", category: "lau", categoryLabel: "Lẩu & Nướng", price: "80.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "ochuong", name: "Ốc Hương Xào Bơ Tỏi", shortName: "Ốc Hương", category: "lau", categoryLabel: "Lẩu & Nướng", price: "95.000đ", color: "#A16207", initialCount: 1 },
+        { id: "ngheuhap", name: "Nghêu Hấp Sả Ớt", shortName: "Nghêu Hấp Sả", category: "lau", categoryLabel: "Lẩu & Nướng", price: "60.000đ", color: "#0891B2", initialCount: 1 },
+        { id: "cahoiapchao", name: "Cá Hồi Áp Chảo", shortName: "Cá Hồi", category: "lau", categoryLabel: "Lẩu & Nướng", price: "135.000đ", color: "#EC4899", initialCount: 1 },
+        { id: "muchapgung", name: "Mực Hấp Gừng Hành", shortName: "Mực Hấp", category: "lau", categoryLabel: "Lẩu & Nướng", price: "115.000đ", color: "#4338CA", initialCount: 1 },
+        { id: "cuarangme", name: "Cua Rang Me Chua Ngọt", shortName: "Cua Rang Me", category: "lau", categoryLabel: "Lẩu & Nướng", price: "190.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "ghehap", name: "Ghẹ Hấp Bia Sả", shortName: "Ghẹ Hấp", category: "lau", categoryLabel: "Lẩu & Nướng", price: "180.000đ", color: "#0369A1", initialCount: 1 },
+        { id: "bethui", name: "Bê Thui Cầu Mống", shortName: "Bê Thui", category: "lau", categoryLabel: "Lẩu & Nướng", price: "120.000đ", color: "#7C2D12", initialCount: 1 },
+        { id: "laucahoi", name: "Lẩu Đầu Cá Hồi", shortName: "Lẩu Cá Hồi", category: "lau", categoryLabel: "Lẩu & Nướng", price: "180.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "laumam", name: "Lẩu Mắm Miền Tây", shortName: "Lẩu Mắm", category: "lau", categoryLabel: "Lẩu & Nướng", price: "210.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "lauvit", name: "Lẩu Vịt Nấu Chao", shortName: "Lẩu Vịt Chao", category: "lau", categoryLabel: "Lẩu & Nướng", price: "190.000đ", color: "#D97706", initialCount: 1 },
+        { id: "laucuabien", name: "Lẩu Cua Biển", shortName: "Lẩu Cua Biển", category: "lau", categoryLabel: "Lẩu & Nướng", price: "260.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "lauluon", name: "Lẩu Lươn Hoa Chuối", shortName: "Lẩu Lươn", category: "lau", categoryLabel: "Lẩu & Nướng", price: "180.000đ", color: "#B45309", initialCount: 1 },
+        { id: "laude", name: "Lẩu Dê Thuốc Bắc", shortName: "Lẩu Dê", category: "lau", categoryLabel: "Lẩu & Nướng", price: "220.000đ", color: "#991B1B", initialCount: 1 },
+        { id: "laubosate", name: "Lẩu Bò Sa Tế", shortName: "Lẩu Bò Sa Tế", category: "lau", categoryLabel: "Lẩu & Nướng", price: "190.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "lauthaichay", name: "Lẩu Thái Chay Nấm", shortName: "Lẩu Thái Chay", category: "lau", categoryLabel: "Lẩu & Nướng", price: "140.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "bolalot", name: "Bò Nướng Lá Lốt", shortName: "Bò Lá Lốt", category: "lau", categoryLabel: "Lẩu & Nướng", price: "65.000đ", color: "#15803D", initialCount: 1 },
+        { id: "nemluihue", name: "Nem Lụi Huế Nướng Sả", shortName: "Nem Lụi Huế", category: "lau", categoryLabel: "Lẩu & Nướng", price: "55.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "cutnuongbo", name: "Chim Cút Nướng Bơ", shortName: "Cút Nướng Bơ", category: "lau", categoryLabel: "Lẩu & Nướng", price: "50.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "echnuong", name: "Ếch Nướng Nghệ Sả", shortName: "Ếch Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "85.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "changanuong", name: "Chân Gà Nướng Muối Ớt", shortName: "Chân Gà Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "60.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "mucnuong", name: "Mực Nướng Muối Ớt", shortName: "Mực Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "120.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "sodiepnuong", name: "Sò Điệp Nướng Mỡ Hành", shortName: "Sò Điệp Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "85.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "oclenxaodua", name: "Ốc Len Xào Dừa", shortName: "Ốc Len Xào Dừa", category: "lau", categoryLabel: "Lẩu & Nướng", price: "75.000đ", color: "#059669", initialCount: 1 },
+        { id: "sohuyetrangme", name: "Sò Huyết Rang Me", shortName: "Sò Huyết Me", category: "lau", categoryLabel: "Lẩu & Nướng", price: "85.000đ", color: "#9F1239", initialCount: 1 },
+        { id: "tomcangnuong", name: "Tôm Càng Xanh Nướng Bơ", shortName: "Tôm Càng Nướng", category: "lau", categoryLabel: "Lẩu & Nướng", price: "160.000đ", color: "#2563EB", initialCount: 1 },
+
+        // 5. Ăn vặt & Tráng miệng (23 món)
+        { id: "banhxeo", name: "Bánh Xèo Miền Tây", shortName: "Bánh Xèo", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "40.000đ", color: "#D97706", initialCount: 2 },
+        { id: "banhkhot", name: "Bánh Khọt Vũng Tàu", shortName: "Bánh Khọt", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "45.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "banhtrangtron", name: "Bánh Tráng Trộn", shortName: "Bánh Tráng Trộn", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#E11D48", initialCount: 2 },
+        { id: "banhtrangnuong", name: "Bánh Tráng Nướng Đà Lạt", shortName: "Bánh Tráng Nướng", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "nemnuong", name: "Nem Nướng Nha Trang", shortName: "Nem Nướng", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "50.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "nemchuaran", name: "Nem Chua Rán Hà Nội", shortName: "Nem Chua Rán", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#BE123C", initialCount: 1 },
+        { id: "cavienchien", name: "Cá Viên Chiên Nước Mắm", shortName: "Cá Viên Chiên", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#F59E0B", initialCount: 1 },
+        { id: "khoailac", name: "Khoai Tây Lắc Phô Mai", shortName: "Khoai Lắc", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "30.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "tokbokki", name: "Tokbokki Phô Mai Cay", shortName: "Tokbokki", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "45.000đ", color: "#B91C1C", initialCount: 1 },
+        { id: "dimsum", name: "Dimsum Há Cảo Tôm", shortName: "Há Cảo", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "50.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "banhbeo", name: "Bánh Bèo Chén Huế", shortName: "Bánh Bèo", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "30.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "banhbotloc", name: "Bánh Bột Lọc Tôm Thịt", shortName: "Bánh Bột Lọc", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#7C3AED", initialCount: 1 },
+        { id: "banhgio", name: "Bánh Giò Nóng Chả Cốm", shortName: "Bánh Giò", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#15803D", initialCount: 1 },
+        { id: "botchien", name: "Bột Chiên Trứng Sài Gòn", shortName: "Bột Chiên", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#B45309", initialCount: 1 },
+        { id: "phalau", name: "Phá Lấu Bò Bánh Mì", shortName: "Phá Lấu", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "40.000đ", color: "#9A3412", initialCount: 1 },
+        { id: "tauhunuocduong", name: "Tàu Hũ Nước Đường Gừng", shortName: "Tàu Hũ Nóng", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "20.000đ", color: "#A16207", initialCount: 1 },
+        { id: "chethai", name: "Chè Thái Sầu Riêng", shortName: "Chè Thái", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "chekhucbach", name: "Chè Khúc Bạch Hạnh Nhân", shortName: "Chè Khúc Bạch", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#0891B2", initialCount: 1 },
+        { id: "chebuoi", name: "Chè Bưởi Cốt Dừa", shortName: "Chè Bưởi", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "taopho", name: "Tào Phớ Thạch Đen Trân Châu", shortName: "Tào Phớ", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#4F46E5", initialCount: 1 },
+        { id: "kembodalat", name: "Kem Bơ Đà Lạt", shortName: "Kem Bơ", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#10B981", initialCount: 1 },
+        { id: "banhflan", name: "Bánh Flan Caramen Cà Phê", shortName: "Bánh Flan", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "20.000đ", color: "#92400E", initialCount: 1 },
+        { id: "trasua", name: "Trà Sữa Trân Châu Đường Đen", shortName: "Trà Sữa", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "45.000đ", color: "#9333EA", initialCount: 2 },
+        { id: "banhcam", name: "Bánh Cam Nhân Đậu Xanh", shortName: "Bánh Cam", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "15.000đ", color: "#D97706", initialCount: 1 },
+        { id: "banhtieu", name: "Bánh Tiêu Nóng Vừng", shortName: "Bánh Tiêu", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "15.000đ", color: "#B45309", initialCount: 1 },
+        { id: "chuoichien", name: "Bánh Chuối Chiên Giòn", shortName: "Chuối Chiên", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "15.000đ", color: "#CA8A04", initialCount: 1 },
+        { id: "banhducnong", name: "Bánh Đúc Nóng Thịt Băm", shortName: "Bánh Đúc Nóng", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#0D9488", initialCount: 1 },
+        { id: "banhgoi", name: "Bánh Gối Nhân Miến Thịt", shortName: "Bánh Gối", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#EA580C", initialCount: 1 },
+        { id: "banhnam", name: "Bánh Nậm Lá Chuối Huế", shortName: "Bánh Nậm", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "30.000đ", color: "#15803D", initialCount: 1 },
+        { id: "banhhoi", name: "Bánh Hỏi Chả Giò", shortName: "Bánh Hỏi", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "40.000đ", color: "#059669", initialCount: 1 },
+        { id: "btcuonbo", name: "Bánh Tráng Cuốn Bơ", shortName: "BT Cuốn Bơ", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#E11D48", initialCount: 1 },
+        { id: "xoailac", name: "Xoài Lắc Muối Tôm", shortName: "Xoài Lắc", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#65A30D", initialCount: 1 },
+        { id: "coclac", name: "Cóc Non Lắc Bò Khô", shortName: "Cóc Lắc", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#16A34A", initialCount: 1 },
+        { id: "changathai", name: "Chân Gà Sốt Thái", shortName: "Chân Gà Thái", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "55.000đ", color: "#DC2626", initialCount: 1 },
+        { id: "cutlonme", name: "Cút Lộn Xào Me", shortName: "Cút Lộn Me", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "35.000đ", color: "#9A3412", initialCount: 1 },
+        { id: "bapxao", name: "Bắp Xào Tép Hành", shortName: "Bắp Xào", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#F59E0B", initialCount: 1 },
+        { id: "chedaudo", name: "Chè Đậu Đỏ Bánh Lọt", shortName: "Chè Đậu Đỏ", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#9F1239", initialCount: 1 },
+        { id: "chetroinuoc", name: "Chè Trôi Nước Gừng", shortName: "Chè Trôi Nước", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "25.000đ", color: "#C2410C", initialCount: 1 },
+        { id: "suachuamit", name: "Sữa Chua Mít Thạch", shortName: "Sữa Chua Mít", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "30.000đ", color: "#0284C7", initialCount: 1 },
+        { id: "matchalatte", name: "Matcha Latte Kem Phô Mai", shortName: "Matcha Latte", category: "vat", categoryLabel: "Ăn vặt & Ngọt", price: "45.000đ", color: "#10B981", initialCount: 1 }
+      ];
+
+      const CATEGORY_META = [
+        { key: "nuoc", label: "Món nước", color: "#E63946" },
+        { key: "com", label: "Cơm & Bún khô", color: "#F59E0B" },
+        { key: "nhanh", label: "Nhanh & Healthy", color: "#14B8A6" },
+        { key: "lau", label: "Lẩu & Nướng", color: "#DC2626" },
+        { key: "vat", label: "Ăn vặt & Ngọt", color: "#9333EA" }
+      ];
+
+      // Các khu ẩm thực & điểm gợi ý tham khảo theo thành phố (dữ liệu minh họa kèm tọa độ để ước tính khoảng cách khi bật GPS)
+      const CITY_HUBS = {
+        hcm: {
+          label: "TP.HCM",
+          spots: [
+            { area: "Khu Pasteur – Võ Thị Sáu, Quận 3", lat: 10.7852, lng: 106.6889, cats: ["nuoc", "com", "nhanh"], rating: "4.6★", hours: "06:30 – 22:00" },
+            { area: "Khu Nguyễn Thượng Hiền – Bàn Cờ, Quận 3", lat: 10.7718, lng: 106.6815, cats: ["nuoc", "vat", "com"], rating: "4.5★", hours: "07:00 – 22:30" },
+            { area: "Phố ẩm thực Phan Xích Long, Phú Nhuận", lat: 10.7995, lng: 106.6897, cats: ["nuoc", "com", "nhanh", "lau", "vat"], rating: "4.7★", hours: "08:00 – 23:00" },
+            { area: "Khu Sư Vạn Hạnh – Hồ Thị Kỷ, Quận 10", lat: 10.7681, lng: 106.6746, cats: ["lau", "vat", "nuoc"], rating: "4.6★", hours: "10:00 – 23:30" },
+            { area: "Khu Lê Thánh Tôn – Bến Thành, Quận 1", lat: 10.7745, lng: 106.7009, cats: ["nuoc", "com", "nhanh"], rating: "4.6★", hours: "07:00 – 22:00" },
+            { area: "Phố ẩm thực Vĩnh Khánh, Quận 4", lat: 10.7611, lng: 106.7042, cats: ["lau", "vat"], rating: "4.5★", hours: "15:00 – 23:59" },
+            { area: "Khu Nguyễn Gia Trí (D2), Bình Thạnh", lat: 10.8035, lng: 106.7158, cats: ["com", "nhanh", "vat", "lau"], rating: "4.5★", hours: "08:00 – 22:30" },
+            { area: "Khu Nguyễn Thị Thập, Quận 7", lat: 10.7405, lng: 106.7069, cats: ["nuoc", "com", "lau"], rating: "4.5★", hours: "07:00 – 22:30" }
+          ]
+        },
+        hn: {
+          label: "Hà Nội",
+          spots: [
+            { area: "Khu Phố Cổ – Hàng Bông, Hoàn Kiếm", lat: 21.0315, lng: 105.8477, cats: ["nuoc", "com", "vat"], rating: "4.7★", hours: "06:30 – 22:30" },
+            { area: "Phố ẩm thực Tống Duy Tân, Hoàn Kiếm", lat: 21.0298, lng: 105.8424, cats: ["nuoc", "com", "lau"], rating: "4.6★", hours: "08:00 – 23:59" },
+            { area: "Khu Chùa Láng – Nguyễn Chí Thanh, Đống Đa", lat: 21.0235, lng: 105.8056, cats: ["com", "nhanh", "vat", "lau"], rating: "4.5★", hours: "08:00 – 22:30" },
+            { area: "Khu Tô Hiệu – Nghĩa Tân, Cầu Giấy", lat: 21.0419, lng: 105.7924, cats: ["nuoc", "com", "nhanh", "lau", "vat"], rating: "4.6★", hours: "07:00 – 22:30" }
+          ]
+        },
+        dn: {
+          label: "Đà Nẵng",
+          spots: [
+            { area: "Khu Chợ Cồn – Hùng Vương, Hải Châu", lat: 16.0691, lng: 108.2128, cats: ["nuoc", "vat", "com"], rating: "4.6★", hours: "07:00 – 21:30" },
+            { area: "Phố ẩm thực Phạm Hồng Thái, Hải Châu", lat: 16.0668, lng: 108.2215, cats: ["nuoc", "com", "nhanh", "lau"], rating: "4.5★", hours: "10:00 – 23:00" },
+            { area: "Khu Võ Nguyên Giáp – Mỹ Khê, Sơn Trà", lat: 16.0612, lng: 108.2455, cats: ["lau", "nhanh", "com"], rating: "4.7★", hours: "09:00 – 23:30" },
+            { area: "Khu Lê Duẩn – Trần Phú, Hải Châu", lat: 16.0715, lng: 108.2238, cats: ["nuoc", "nhanh", "vat"], rating: "4.5★", hours: "07:00 – 22:00" }
+          ]
+        },
+        ct: {
+          label: "Cần Thơ",
+          spots: [
+            { area: "Khu Bến Ninh Kiều – Hai Bà Trưng, Ninh Kiều", lat: 10.0342, lng: 105.7875, cats: ["nuoc", "lau", "vat"], rating: "4.6★", hours: "07:00 – 23:00" },
+            { area: "Khu Đề Thám – Mậu Thân, Ninh Kiều", lat: 10.0378, lng: 105.7795, cats: ["nuoc", "com", "nhanh"], rating: "4.5★", hours: "06:30 – 22:00" },
+            { area: "Khu Xuân Khánh – 3 Tháng 2, Ninh Kiều", lat: 10.0258, lng: 105.7745, cats: ["com", "nhanh", "vat", "lau"], rating: "4.5★", hours: "08:00 – 22:30" }
+          ]
+        }
+      };
+
+      const state = {
+        filter: "all",
+        searchQuery: "",
+        area: "hcm",
+        userLoc: null, // { lat, lng } chỉ giữ tạm trong bộ nhớ trình duyệt
+        geoMessage: "",
+        soundEnabled: true,
+        counts: {},
+        selectedId: "pho",
+        pointedId: "pho",
+        history: ["Phở Bò", "Cơm Tấm Sườn", "Bún Chả Hà Nội"],
+        spinning: false,
+        wheelAngle: 0, // radians, 0 puts center of slice 0 at top needle
+        angularVelocity: 0,
+        lastPegIndex: -1,
+        needleKick: 0,
+        targetFocusAngle: null
+      };
+
+      function normalizeVi(str) {
+        return String(str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d");
+      }
+
+      function resetSampleData() {
+        BASE_DISHES.forEach(function (d) {
+          state.counts[d.id] = d.initialCount;
+        });
+        state.history = ["Phở Bò", "Cơm Tấm Sườn", "Bún Chả Hà Nội"];
+        const active = getActiveDishes();
+        state.selectedId = active[0].id;
+        state.pointedId = active[0].id;
+        state.wheelAngle = getTargetAngleForIndex(0, active.length);
+        state.angularVelocity = 0;
+        state.spinning = false;
+        state.targetFocusAngle = null;
+        stopSpinMusic();
+        updateResultBanner(active[0], false);
+        updateD3Chart();
+        updateSpinUI();
+      }
+
+      function getActiveDishes() {
+        if (state.filter === "all") return BASE_DISHES;
+        return BASE_DISHES.filter(function (d) {
+          return d.category === state.filter;
+        });
+      }
+
+      function getDishById(id) {
+        return BASE_DISHES.find(function (d) { return d.id === id; }) || BASE_DISHES[0];
+      }
+
+      function normalizeAngle(rad) {
+        const twoPi = Math.PI * 2;
+        return ((rad % twoPi) + twoPi) % twoPi;
+      }
+
+      // Tính góc quay để tâm ô thứ i nằm đúng vị trí kim chỉ (12 giờ)
+      function getTargetAngleForIndex(index, count) {
+        const sliceAngle = (Math.PI * 2) / count;
+        return (index + 0.5) * sliceAngle;
+      }
+
+      // Xác định ô nào đang ở dưới kim 12 giờ dựa trên state.wheelAngle
+      function getIndexUnderNeedle(wheelAngle, count) {
+        const sliceAngle = (Math.PI * 2) / count;
+        // Ô i nằm trong [PI/2 - (i+1)*sliceAngle, PI/2 - i*sliceAngle]
+        // Khi quay wheelGroup thêm wheelAngle quanh +Z, điểm ở đỉnh PI/2 có góc gốc = PI/2 - wheelAngle
+        const localAngle = normalizeAngle(wheelAngle);
+        return Math.floor(localAngle / sliceAngle) % count;
+      }
+
+      // DOM elements
+      const stageBox = document.getElementById("stage-box");
+      const webglFallback = document.getElementById("webgl-fallback");
+      const retryWebglBtn = document.getElementById("retry-webgl-btn");
+      const spinBtn = document.getElementById("spin-btn");
+      const dragModeBtn = document.getElementById("drag-mode-btn");
+      const dragModeNote = document.getElementById("drag-mode-note");
+      const hudHint = document.getElementById("hud-hint");
+      const resetViewBtn = document.getElementById("reset-view-btn");
+      const soundBtn = document.getElementById("sound-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const focusDishBtn = document.getElementById("focus-dish-btn");
+      const dishSearchInput = document.getElementById("dish-search");
+      const d3CountNote = document.getElementById("d3-count-note");
+      const d3Scroll = document.getElementById("d3-scroll");
+      const winnerModal = document.getElementById("winner-modal");
+      const modalAccent = document.getElementById("modal-accent");
+      const modalDishName = document.getElementById("modal-dish-name");
+      const modalCategory = document.getElementById("modal-category");
+      const modalPrice = document.getElementById("modal-price");
+      const modalStat = document.getElementById("modal-stat");
+      const modalCloseBtn = document.getElementById("modal-close-btn");
+      const modalRespinBtn = document.getElementById("modal-respin-btn");
+      const modalOkBtn = document.getElementById("modal-ok-btn");
+      const inlineNearbyTitle = document.getElementById("inline-nearby-title");
+      const inlineGeoBtn = document.getElementById("inline-geo-btn");
+      const inlineAreaSelect = document.getElementById("inline-area-select");
+      const inlineGeoStatus = document.getElementById("inline-geo-status");
+      const inlineMapsLink = document.getElementById("inline-maps-link");
+      const inlinePlacesList = document.getElementById("inline-places-list");
+      const modalNearbyTitle = document.getElementById("modal-nearby-title");
+      const modalGeoBtn = document.getElementById("modal-geo-btn");
+      const modalAreaSelect = document.getElementById("modal-area-select");
+      const modalGeoStatus = document.getElementById("modal-geo-status");
+      const modalMapsLink = document.getElementById("modal-maps-link");
+      const modalPlacesList = document.getElementById("modal-places-list");
+      const needleLiveEl = document.getElementById("needle-live");
+      const spinStatusEl = document.getElementById("spin-status");
+      const resultBanner = document.getElementById("result-banner");
+      const resultDot = document.getElementById("result-dot");
+      const resultTitle = document.getElementById("result-title");
+      const resultMeta = document.getElementById("result-meta");
+      const resultShare = document.getElementById("result-share");
+      const detailText = document.getElementById("detail-text");
+      const historyRow = document.getElementById("history-row");
+
+      // =========================================================
+      // THREE.JS 3D SCENE (Tự viết Pointer Events, không OrbitControls)
+      // =========================================================
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let sceneRig = null;
+      let wheelGroup = null;
+      let pointerPivot = null;
+      let confettiSystem = null;
+      let confettiActive = 0;
+      let animFrameId = null;
+
+      // Camera / Rig rotation via custom Pointer Events (hỗ trợ xoay 360° toàn phần)
+      const viewState = {
+        dragMode: "orbit360", // "orbit360" | "wheel360"
+        rotX: 0.18,
+        rotY: 0.0,
+        targetRotX: 0.18,
+        targetRotY: 0.0,
+        dragging: false,
+        downX: 0,
+        downY: 0,
+        lastX: 0,
+        lastY: 0,
+        lastWheelPointerAngle: 0,
+        lastWheelDelta: 0,
+        pointerId: null
+      };
+
+      // Vẽ toàn bộ mặt vòng quay và chữ trực tiếp lên một CanvasTexture (chữ không có nền trắng)
+      function createWheelFaceTexture(dishes) {
+        const size = 2048;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const R = size * 0.485;
+        const count = dishes.length;
+        const sliceAngle = (Math.PI * 2) / count;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Vẽ từng lát màu
+        dishes.forEach(function (dish, i) {
+          const cStart = -Math.PI / 2 + i * sliceAngle;
+          const cEnd = -Math.PI / 2 + (i + 1) * sliceAngle;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, R, cStart, cEnd, false);
+          ctx.closePath();
+          ctx.fillStyle = dish.color;
+          ctx.fill();
+
+          // Đường phân cách mảnh màu trắng giữa các lát
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+          ctx.lineWidth = count > 120 ? 1.5 : (count > 60 ? 2.5 : 5.5);
+          ctx.stroke();
+        });
+
+        // Vẽ chữ trực tiếp lên từng lát màu (KHÔNG đặt trong khung nền trắng)
+        const fontSize = count <= 8 ? 54 : (count <= 28 ? 36 : (count <= 45 ? 26 : (count <= 120 ? 20 : 14)));
+        const maxTextWidth = R * 0.62;
+        ctx.font = "700 " + fontSize + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textBaseline = "middle";
+
+        dishes.forEach(function (dish, i) {
+          const cMid = -Math.PI / 2 + (i + 0.5) * sliceAngle;
+          const isLeft = Math.cos(cMid) < 0;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(cMid);
+          if (isLeft) {
+            ctx.rotate(Math.PI);
+          }
+
+          ctx.textAlign = isLeft ? "left" : "right";
+          const textX = isLeft ? -(R * 0.92) : (R * 0.92);
+
+          // Viền tối mảnh + bóng nhẹ giúp chữ trắng nổi bật trực tiếp trên mọi màu lát
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.62)";
+          ctx.lineWidth = count > 120 ? 3.2 : (count > 60 ? 4.5 : 6.5);
+          ctx.strokeText(dish.shortName, textX, 0, maxTextWidth);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(dish.shortName, textX, 0, maxTextWidth);
+          ctx.restore();
+        });
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function clearGroup(group) {
+        while (group.children.length > 0) {
+          const child = group.children[0];
+          group.remove(child);
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach(function (m) {
+                if (m.map) m.map.dispose();
+                m.dispose();
+              });
+            } else {
+              if (child.material.map) child.material.map.dispose();
+              child.material.dispose();
+            }
+          }
+        }
+      }
+
+      function rebuildWheel3D() {
+        if (!wheelGroup || typeof THREE === "undefined") return;
+        clearGroup(wheelGroup);
+
+        const dishes = getActiveDishes();
+        const count = dishes.length;
+        const sliceAngle = (Math.PI * 2) / count;
+        const wheelRadius = 2.05;
+        const wheelDepth = 0.24;
+
+        // Outer metallic navy rim
+        const rimGeo = new THREE.TorusGeometry(wheelRadius + 0.06, 0.11, 20, 72);
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0x1e3a5f,
+          roughness: 0.35,
+          metalness: 0.3
+        });
+        const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+        wheelGroup.add(rimMesh);
+
+        // Back plate + decorative hub so rotating 360° around the back looks complete
+        const backGeo = new THREE.CylinderGeometry(wheelRadius + 0.02, wheelRadius + 0.02, 0.08, 64);
+        backGeo.rotateX(Math.PI / 2);
+        const backMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.1 });
+        const backMesh = new THREE.Mesh(backGeo, backMat);
+        backMesh.position.z = -wheelDepth / 2 - 0.02;
+        wheelGroup.add(backMesh);
+
+        const backRingGeo = new THREE.TorusGeometry(wheelRadius * 0.55, 0.05, 16, 48);
+        const backRingMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.4, metalness: 0.3 });
+        const backRingMesh = new THREE.Mesh(backRingGeo, backRingMat);
+        backRingMesh.position.z = -wheelDepth / 2 - 0.06;
+        wheelGroup.add(backRingMesh);
+
+        const backCapGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 32);
+        backCapGeo.rotateX(Math.PI / 2);
+        const backCapMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.35, metalness: 0.2 });
+        const backCapMesh = new THREE.Mesh(backCapGeo, backCapMat);
+        backCapMesh.position.z = -wheelDepth / 2 - 0.06;
+        wheelGroup.add(backCapMesh);
+
+        // Đĩa thân vòng quay (1 mesh duy nhất tối ưu hiệu năng khi có 116 món)
+        const discGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelDepth, 96);
+        discGeo.rotateX(Math.PI / 2);
+        const discMat = new THREE.MeshStandardMaterial({
+          color: 0xf1f5f9,
+          roughness: 0.5,
+          metalness: 0.08
+        });
+        const discMesh = new THREE.Mesh(discGeo, discMat);
+        discMesh.castShadow = true;
+        discMesh.receiveShadow = true;
+        wheelGroup.add(discMesh);
+
+        // Mặt trước hiển thị toàn bộ các lát màu và tên món trực tiếp trên nền màu (không nền trắng)
+        const faceTex = createWheelFaceTexture(dishes);
+        const faceGeo = new THREE.CircleGeometry(wheelRadius, 128);
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: faceTex,
+          roughness: 0.45,
+          metalness: 0.06
+        });
+        const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+        faceMesh.position.z = wheelDepth / 2 + 0.004;
+        wheelGroup.add(faceMesh);
+
+        // Các chốt vàng quanh vành ngoài (tối đa 24 chốt khi danh sách lớn để giữ mượt 60fps)
+        const pegCount = count <= 32 ? count : 24;
+        const pegStep = (Math.PI * 2) / pegCount;
+        const pegGeo = new THREE.SphereGeometry(0.068, 14, 14);
+        const pegMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          roughness: 0.25,
+          metalness: 0.65
+        });
+        for (let p = 0; p < pegCount; p++) {
+          const pegA = Math.PI / 2 - p * pegStep;
+          const pegMesh = new THREE.Mesh(pegGeo, pegMat);
+          pegMesh.position.set(
+            Math.cos(pegA) * (wheelRadius + 0.04),
+            Math.sin(pegA) * (wheelRadius + 0.04),
+            wheelDepth / 2 + 0.04
+          );
+          wheelGroup.add(pegMesh);
+        }
+
+        // Center hub cap
+        const hubGeo = new THREE.CylinderGeometry(0.38, 0.42, wheelDepth + 0.14, 32);
+        hubGeo.rotateX(Math.PI / 2);
+        const hubMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.25,
+          metalness: 0.15
+        });
+        const hubMesh = new THREE.Mesh(hubGeo, hubMat);
+        hubMesh.position.z = 0.03;
+        wheelGroup.add(hubMesh);
+
+        const capGeo = new THREE.CylinderGeometry(0.24, 0.24, wheelDepth + 0.18, 32);
+        capGeo.rotateX(Math.PI / 2);
+        const capMat = new THREE.MeshStandardMaterial({
+          color: 0xe63946,
+          roughness: 0.3,
+          metalness: 0.2
+        });
+        const capMesh = new THREE.Mesh(capGeo, capMat);
+        capMesh.position.z = 0.04;
+        wheelGroup.add(capMesh);
+
+        // Align wheel rotation cleanly to current pointed dish
+        const idx = Math.max(0, dishes.findIndex(function (d) { return d.id === state.pointedId; }));
+        state.wheelAngle = getTargetAngleForIndex(idx, count);
+        wheelGroup.rotation.z = state.wheelAngle;
+      }
+
+      function showWebGLFallback(msg) {
+        if (msg) {
+          const span = webglFallback.querySelector("span");
+          if (span) span.textContent = msg;
+        }
+        webglFallback.classList.add("visible");
+      }
+
+      function hideWebGLFallback() {
+        webglFallback.classList.remove("visible");
+      }
+
+      function initThreeScene() {
+        if (typeof THREE === "undefined") {
+          showWebGLFallback("Không tải được thư viện Three.js từ CDN. Vui lòng kiểm tra kết nối mạng.");
+          return;
+        }
+
+        // Cleanup previous instance if retrying
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        if (renderer && renderer.domElement && renderer.domElement.parentNode === stageBox) {
+          stageBox.removeChild(renderer.domElement);
+          renderer.dispose();
+        }
+
+        try {
+          const width = stageBox.clientWidth || 360;
+          const height = stageBox.clientHeight || 340;
+
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+          // Giới hạn devicePixelRatio tối đa 2 theo yêu cầu đề bài
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(width, height);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+          const canvas = renderer.domElement;
+          canvas.addEventListener("webglcontextlost", function (e) {
+            e.preventDefault();
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            showWebGLFallback("Ngữ cảnh đồ họa WebGL tạm thời bị gián đoạn (webglcontextlost). Nhấn thử tải lại hoặc tiếp tục dùng biểu đồ D3.js.");
+          }, false);
+
+          canvas.addEventListener("webglcontextrestored", function () {
+            hideWebGLFallback();
+            initThreeScene();
+          }, false);
+
+          stageBox.appendChild(canvas);
+          hideWebGLFallback();
+
+          scene = new THREE.Scene();
+
+          camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 50);
+          camera.position.set(0, 0.25, 7.65);
+          camera.lookAt(0, -0.1, 0);
+
+          // Lights for bright light-mode clarity
+          const ambient = new THREE.AmbientLight(0xffffff, 1.35);
+          scene.add(ambient);
+
+          const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+          dirLight.position.set(3.5, 6.0, 5.5);
+          dirLight.castShadow = true;
+          dirLight.shadow.mapSize.width = 1024;
+          dirLight.shadow.mapSize.height = 1024;
+          scene.add(dirLight);
+
+          const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.65);
+          fillLight.position.set(-4.0, -1.0, 4.0);
+          scene.add(fillLight);
+
+          sceneRig = new THREE.Group();
+          sceneRig.position.y = -0.22;
+          scene.add(sceneRig);
+
+          // Floor disc for grounding shadow
+          const floorGeo = new THREE.CircleGeometry(3.2, 48);
+          floorGeo.rotateX(-Math.PI / 2);
+          const floorMat = new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            roughness: 0.95
+          });
+          const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+          floorMesh.position.y = -2.45;
+          floorMesh.receiveShadow = true;
+          sceneRig.add(floorMesh);
+
+          // Stand / Pedestal
+          const standGroup = new THREE.Group();
+          const baseGeo = new THREE.CylinderGeometry(1.15, 1.32, 0.18, 40);
+          const standMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.4, metalness: 0.25 });
+          const baseMesh = new THREE.Mesh(baseGeo, standMat);
+          baseMesh.position.y = -2.35;
+          baseMesh.castShadow = true;
+          baseMesh.receiveShadow = true;
+          standGroup.add(baseMesh);
+
+          const pillarGeo = new THREE.CylinderGeometry(0.14, 0.22, 2.35, 24);
+          const pillarMesh = new THREE.Mesh(pillarGeo, standMat);
+          pillarMesh.position.set(0, -1.15, -0.24);
+          pillarMesh.castShadow = true;
+          standGroup.add(pillarMesh);
+
+          const axleGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.42, 20);
+          axleGeo.rotateX(Math.PI / 2);
+          const axleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+          const axleMesh = new THREE.Mesh(axleGeo, axleMat);
+          axleMesh.position.set(0, 0, -0.15);
+          standGroup.add(axleMesh);
+
+          sceneRig.add(standGroup);
+
+          // Spinning Wheel Group
+          wheelGroup = new THREE.Group();
+          sceneRig.add(wheelGroup);
+          rebuildWheel3D();
+
+          // Top Pointer Needle (12 o'clock)
+          pointerPivot = new THREE.Group();
+          pointerPivot.position.set(0, 2.32, 0.2);
+
+          const needleShape = new THREE.Shape();
+          needleShape.moveTo(0, -0.42);
+          needleShape.lineTo(0.17, 0.12);
+          needleShape.lineTo(-0.17, 0.12);
+          needleShape.closePath();
+
+          const needleGeo = new THREE.ExtrudeGeometry(needleShape, { depth: 0.1, bevelEnabled: false });
+          needleGeo.translate(0, 0, -0.05);
+          const needleMat = new THREE.MeshStandardMaterial({
+            color: 0xe63946,
+            roughness: 0.3,
+            metalness: 0.15
+          });
+          const needleMesh = new THREE.Mesh(needleGeo, needleMat);
+          pointerPivot.add(needleMesh);
+
+          const pinGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.14, 16);
+          pinGeo.rotateX(Math.PI / 2);
+          const pinMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 });
+          const pinMesh = new THREE.Mesh(pinGeo, pinMat);
+          pinMesh.position.y = 0.05;
+          pointerPivot.add(pinMesh);
+
+          sceneRig.add(pointerPivot);
+
+          // Confetti burst particles
+          const particleCount = 70;
+          const pGeo = new THREE.BufferGeometry();
+          const positions = new Float32Array(particleCount * 3);
+          const colors = new Float32Array(particleCount * 3);
+          const velocities = [];
+          const palette = ["#E63946", "#F59E0B", "#10B981", "#3B82F6", "#EC4899", "#8B5CF6"];
+          for (let i = 0; i < particleCount; i++) {
+            positions[i * 3] = 0;
+            positions[i * 3 + 1] = 2.0;
+            positions[i * 3 + 2] = 0.2;
+            const c = new THREE.Color(palette[i % palette.length]);
+            colors[i * 3] = c.r;
+            colors[i * 3 + 1] = c.g;
+            colors[i * 3 + 2] = c.b;
+            velocities.push({
+              x: (Math.random() - 0.5) * 0.14,
+              y: Math.random() * 0.13 + 0.03,
+              z: (Math.random() - 0.5) * 0.1
+            });
+          }
+          pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+          pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+          const pMat = new THREE.PointsMaterial({
+            size: 0.14,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0
+          });
+          confettiSystem = new THREE.Points(pGeo, pMat);
+          confettiSystem.userData.velocities = velocities;
+          sceneRig.add(confettiSystem);
+
+          // Custom Pointer Events: hỗ trợ xoay 3D 360° hoặc xoay mặt vòng 360° bằng tay (NO OrbitControls)
+          function getCanvasPointerAngle(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            return Math.atan2(rect.top + rect.height - clientY - (rect.height / 2), clientX - cx);
+          }
+
+          canvas.addEventListener("pointerdown", function (e) {
+            viewState.dragging = true;
+            viewState.pointerId = e.pointerId;
+            viewState.downX = e.clientX;
+            viewState.downY = e.clientY;
+            viewState.lastX = e.clientX;
+            viewState.lastY = e.clientY;
+            viewState.lastWheelPointerAngle = getCanvasPointerAngle(e.clientX, e.clientY);
+            viewState.lastWheelDelta = 0;
+            canvas.setPointerCapture(e.pointerId);
+          });
+
+          canvas.addEventListener("pointermove", function (e) {
+            if (!viewState.dragging || e.pointerId !== viewState.pointerId) return;
+
+            if (viewState.dragMode === "wheel360") {
+              if (state.spinning) return;
+              const nextA = getCanvasPointerAngle(e.clientX, e.clientY);
+              let da = nextA - viewState.lastWheelPointerAngle;
+              if (da > Math.PI) da -= Math.PI * 2;
+              if (da < -Math.PI) da += Math.PI * 2;
+              viewState.lastWheelPointerAngle = nextA;
+              viewState.lastWheelDelta = da;
+              state.targetFocusAngle = null;
+              state.wheelAngle += da;
+
+              const active = getActiveDishes();
+              const idx = getIndexUnderNeedle(state.wheelAngle, active.length);
+              const liveDish = active[idx];
+              if (liveDish) {
+                state.pointedId = liveDish.id;
+                state.selectedId = liveDish.id;
+                needleLiveEl.textContent = "Kim chỉ: " + liveDish.name;
+                updateResultBanner(liveDish, false);
+              }
+            } else {
+              const dx = e.clientX - viewState.lastX;
+              const dy = e.clientY - viewState.lastY;
+              viewState.lastX = e.clientX;
+              viewState.lastY = e.clientY;
+
+              // Xoay ngang tự do 360°+ quanh trục Y, nghiêng dọc thoải mái quanh trục X
+              viewState.targetRotY += dx * 0.011;
+              viewState.targetRotX = Math.max(-1.15, Math.min(1.15, viewState.targetRotX + dy * 0.009));
+            }
+          });
+
+          function endDrag(e) {
+            if (e.pointerId !== viewState.pointerId) return;
+            const moved = Math.hypot(e.clientX - viewState.downX, e.clientY - viewState.downY);
+            viewState.dragging = false;
+            viewState.pointerId = null;
+
+            if (e.type === "pointerup" && moved < 6) {
+              startSpin();
+              return;
+            }
+
+            if (viewState.dragMode === "wheel360" && !state.spinning) {
+              if (Math.abs(viewState.lastWheelDelta) > 0.05) {
+                // Vẩy nhanh tay -> quay tiếp theo quán tính rồi chọn món!
+                state.targetFocusAngle = null;
+                state.spinning = true;
+                state.angularVelocity = Math.sign(viewState.lastWheelDelta) * Math.min(0.55, Math.max(0.24, Math.abs(viewState.lastWheelDelta) * 2.2));
+                state.lastPegIndex = -1;
+                resultBanner.classList.remove("winner");
+                startSpinMusic();
+                updateSpinUI();
+              } else {
+                updateD3Chart();
+              }
+            }
+          }
+          canvas.addEventListener("pointerup", endDrag);
+          canvas.addEventListener("pointercancel", endDrag);
+
+          animate();
+        } catch (err) {
+          showWebGLFallback("Thiết bị không hỗ trợ WebGL (" + (err && err.message ? err.message : "lỗi khởi tạo") + ").");
+        }
+      }
+
+      function triggerConfetti() {
+        if (!confettiSystem) return;
+        const posAttr = confettiSystem.geometry.getAttribute("position");
+        const vels = confettiSystem.userData.velocities;
+        for (let i = 0; i < posAttr.count; i++) {
+          posAttr.setXYZ(i, (Math.random() - 0.5) * 0.6, 1.9 + (Math.random() - 0.5) * 0.3, 0.25);
+          vels[i].x = (Math.random() - 0.5) * 0.14;
+          vels[i].y = Math.random() * 0.12 + 0.04;
+          vels[i].z = (Math.random() - 0.5) * 0.1;
+        }
+        posAttr.needsUpdate = true;
+        confettiActive = 1.0;
+      }
+
+      function animate() {
+        animFrameId = requestAnimationFrame(animate);
+        if (!renderer || !scene || !camera) return;
+
+        // Smooth camera/rig damping
+        viewState.rotX += (viewState.targetRotX - viewState.rotX) * 0.12;
+        viewState.rotY += (viewState.targetRotY - viewState.rotY) * 0.12;
+        if (sceneRig) {
+          sceneRig.rotation.x = viewState.rotX;
+          sceneRig.rotation.y = viewState.rotY;
+        }
+
+        const active = getActiveDishes();
+        const count = active.length;
+        const sliceAngle = (Math.PI * 2) / count;
+
+        if (state.spinning) {
+          state.wheelAngle += state.angularVelocity;
+          // Natural friction deceleration
+          state.angularVelocity *= 0.982;
+
+          // Peg bounce effect on pointer needle (khớp với số chốt trên vành)
+          const visualPegStep = count <= 32 ? sliceAngle : (Math.PI * 2) / 24;
+          const pegIdx = Math.floor(normalizeAngle(state.wheelAngle) / visualPegStep);
+          if (pegIdx !== state.lastPegIndex) {
+            state.lastPegIndex = pegIdx;
+            state.needleKick = Math.min(0.42, Math.abs(state.angularVelocity) * 1.4 + 0.12);
+            playPegTick(Math.abs(state.angularVelocity));
+          }
+
+          const currentIdx = getIndexUnderNeedle(state.wheelAngle, count);
+          const liveDish = active[currentIdx];
+          if (liveDish && liveDish.id !== state.pointedId) {
+            state.pointedId = liveDish.id;
+            needleLiveEl.textContent = "Kim chỉ: " + liveDish.name;
+          }
+
+          // Stop condition
+          if (Math.abs(state.angularVelocity) < 0.0022) {
+            state.angularVelocity = 0;
+            state.spinning = false;
+            const winIdx = getIndexUnderNeedle(state.wheelAngle, count);
+            const winDish = active[winIdx];
+            finishSpin(winDish);
+          }
+        } else if (state.targetFocusAngle !== null) {
+          // Smooth rotation when user selects a dish in D3 chart
+          const diff = state.targetFocusAngle - state.wheelAngle;
+          if (Math.abs(diff) < 0.003) {
+            state.wheelAngle = state.targetFocusAngle;
+            state.targetFocusAngle = null;
+          } else {
+            state.wheelAngle += diff * 0.12;
+          }
+        }
+
+        if (wheelGroup) {
+          wheelGroup.rotation.z = state.wheelAngle;
+        }
+
+        // Needle spring return
+        if (pointerPivot) {
+          state.needleKick *= 0.82;
+          pointerPivot.rotation.z = -state.needleKick;
+        }
+
+        // Confetti physics
+        if (confettiSystem && confettiActive > 0.01) {
+          confettiActive *= 0.965;
+          confettiSystem.material.opacity = confettiActive;
+          const posAttr = confettiSystem.geometry.getAttribute("position");
+          const vels = confettiSystem.userData.velocities;
+          for (let i = 0; i < posAttr.count; i++) {
+            const x = posAttr.getX(i) + vels[i].x;
+            const y = posAttr.getY(i) + vels[i].y;
+            const z = posAttr.getZ(i) + vels[i].z;
+            vels[i].y -= 0.0035;
+            posAttr.setXYZ(i, x, y, z);
+          }
+          posAttr.needsUpdate = true;
+        } else if (confettiSystem) {
+          confettiSystem.material.opacity = 0;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // =========================================================
+      // WEB AUDIO: NHẠC NỀN GAME-SHOW SINH ĐỘNG (4 LỚP ÂM THANH, KHÔNG FILE NGOÀI)
+      // =========================================================
+      let audioCtx = null;
+      let noiseBuffer = null;
+      let spinMusicTimer = null;
+      let musicStep = 0;
+
+      // Giai điệu sôi động 32 bước (C5-G5-Am-F, nhịp 120 BPM ~ 125ms/bước)
+      const SPIN_MELODY = [
+        523.25, 0, 659.25, 783.99, 1046.50, 0, 783.99, 880.00,
+        783.99, 659.25, 587.33, 0, 783.99, 0, 659.25, 587.33,
+        440.00, 0, 523.25, 659.25, 880.00, 0, 783.99, 659.25,
+        698.46, 0, 880.00, 1046.50, 1174.66, 1046.50, 783.99, 659.25
+      ];
+
+      // Bass nhảy quãng 8 sôi nổi theo vòng hợp âm C -> G -> Am -> F
+      const SPIN_BASS = [
+        130.81, 261.63, 130.81, 261.63, 130.81, 261.63, 196.00, 261.63,
+        196.00, 392.00, 196.00, 392.00, 196.00, 392.00, 146.83, 196.00,
+        110.00, 220.00, 110.00, 220.00, 110.00, 220.00, 164.81, 220.00,
+        174.61, 349.23, 174.61, 349.23, 196.00, 392.00, 246.94, 196.00
+      ];
+
+      const CHORD_STABS = [
+        [523.25, 659.25, 783.99],
+        [392.00, 493.88, 587.33],
+        [440.00, 523.25, 659.25],
+        [349.23, 440.00, 523.25]
+      ];
+
+      function ensureAudioContext() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) {
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          if (!noiseBuffer && audioCtx) {
+            const len = Math.floor(audioCtx.sampleRate * 0.2);
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playSynthNote(freq, duration, type, volume, delaySec, cutoffHz) {
+        if (!state.soundEnabled || !freq) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + (delaySec || 0);
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = type || "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(cutoffHz || 2600, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume || 0.08, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function playKick() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(46, now + 0.09);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } catch (_) {}
+      }
+
+      function playHiHat(isSnare) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || !noiseBuffer) return;
+        try {
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = isSnare ? "bandpass" : "highpass";
+          filter.frequency.setValueAtTime(isSnare ? 1800 : 7200, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(isSnare ? 0.09 : 0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (isSnare ? 0.085 : 0.035));
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+          src.stop(now + (isSnare ? 0.095 : 0.04));
+        } catch (_) {}
+      }
+
+      function playPegTick(speed) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const startFreq = 760 + Math.min(360, (speed || 0.1) * 700);
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.025);
+
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.032);
+        } catch (_) {}
+      }
+
+      function startSpinMusic() {
+        stopSpinMusic();
+        if (!state.soundEnabled) return;
+        ensureAudioContext();
+        musicStep = 0;
+
+        function tickNote() {
+          if (!state.spinning || !state.soundEnabled) {
+            stopSpinMusic();
+            return;
+          }
+          const idx = musicStep % SPIN_MELODY.length;
+          const mFreq = SPIN_MELODY[idx];
+          const bFreq = SPIN_BASS[idx];
+
+          // 1. Giai điệu chính sáng, nảy nhịp
+          if (mFreq > 0) {
+            playSynthNote(mFreq, 0.12, "triangle", 0.09, 0, 3200);
+            playSynthNote(mFreq * 2, 0.08, "sine", 0.025, 0, 4200);
+          }
+
+          // 2. Bass nhảy quãng 8 ở mỗi bước chẵn
+          if (idx % 2 === 0 && bFreq > 0) {
+            playSynthNote(bFreq, 0.13, "triangle", 0.095, 0, 900);
+          }
+
+          // 3. Đệm hợp âm ở đầu mỗi ô nhịp 8 bước
+          if (idx % 8 === 0) {
+            const chord = CHORD_STABS[Math.floor(idx / 8) % CHORD_STABS.length];
+            chord.forEach(function (cf) {
+              playSynthNote(cf, 0.22, "sine", 0.035, 0, 2200);
+            });
+          }
+
+          // 4. Trống Kick - Snare - Hi-hat tạo nhịp sôi động
+          if (idx % 4 === 0) {
+            playKick();
+          }
+          if (idx % 8 === 4) {
+            playHiHat(true); // Snare/Clap
+          } else if (idx % 2 === 1) {
+            playHiHat(false); // Off-beat shaker/hat
+          }
+
+          musicStep++;
+        }
+
+        tickNote();
+        spinMusicTimer = setInterval(tickNote, 125);
+      }
+
+      function stopSpinMusic() {
+        if (spinMusicTimer) {
+          clearInterval(spinMusicTimer);
+          spinMusicTimer = null;
+        }
+      }
+
+      function playWinFanfare() {
+        if (!state.soundEnabled) return;
+        const fanfare = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        fanfare.forEach(function (f, i) {
+          playSynthNote(f, 0.22, "triangle", 0.1, i * 0.07, 3600);
+        });
+        // Hợp âm kết thúc hoành tráng
+        [523.25, 659.25, 783.99, 1046.50].forEach(function (cf) {
+          playSynthNote(cf, 0.65, "triangle", 0.075, 0.36, 3200);
+        });
+      }
+
+      // =========================================================
+      // SPIN & RESULT LOGIC
+      // =========================================================
+      function startSpin() {
+        if (state.spinning) return;
+        const active = getActiveDishes();
+        if (active.length === 0) return;
+
+        state.targetFocusAngle = null;
+        state.spinning = true;
+        // Random velocity for unpredictable fair spin
+        state.angularVelocity = 0.28 + Math.random() * 0.18;
+        state.lastPegIndex = -1;
+        resultBanner.classList.remove("winner");
+        startSpinMusic();
+        updateSpinUI();
+
+        // Fallback timer if WebGL is disabled so user can still spin via logic
+        if (!renderer) {
+          setTimeout(function () {
+            const winIdx = Math.floor(Math.random() * active.length);
+            state.wheelAngle = getTargetAngleForIndex(winIdx, active.length);
+            state.spinning = false;
+            finishSpin(active[winIdx]);
+          }, 900);
+        }
+      }
+
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const toRad = Math.PI / 180;
+        const dLat = (lat2 - lat1) * toRad;
+        const dLng = (lng2 - lng1) * toRad;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function buildMapsSearchUrl(queryText, useGps) {
+        const q = encodeURIComponent(queryText);
+        if (useGps && state.userLoc) {
+          return "https://www.google.com/maps/search/" + q + "/@" +
+            state.userLoc.lat.toFixed(5) + "," + state.userLoc.lng.toFixed(5) + ",15z";
+        }
+        return "https://www.google.com/maps/search/?api=1&query=" + q;
+      }
+
+      function getSuggestedPlacesForDish(dish) {
+        const hub = CITY_HUBS[state.area] || CITY_HUBS.hcm;
+        const sorted = hub.spots.slice().sort(function (a, b) {
+          const aMatch = a.cats.indexOf(dish.category) >= 0 ? 0 : 1;
+          const bMatch = b.cats.indexOf(dish.category) >= 0 ? 0 : 1;
+          if (aMatch !== bMatch) return aMatch - bMatch;
+          if (state.userLoc) {
+            return haversineKm(state.userLoc.lat, state.userLoc.lng, a.lat, a.lng) -
+              haversineKm(state.userLoc.lat, state.userLoc.lng, b.lat, b.lng);
+          }
+          return 0;
+        });
+
+        return sorted.slice(0, 3).map(function (spot) {
+          const distKm = state.userLoc
+            ? haversineKm(state.userLoc.lat, state.userLoc.lng, spot.lat, spot.lng)
+            : null;
+          return {
+            title: dish.name + " · " + spot.area,
+            meta: spot.rating + " · Mở cửa: " + spot.hours +
+              (distKm !== null ? (" · Cách bạn ~" + distKm.toFixed(1).replace(".", ",") + " km") : " · Gợi ý minh họa"),
+            mapsUrl: buildMapsSearchUrl(dish.name + " ngon gần " + spot.area + ", " + hub.label, false)
+          };
+        });
+      }
+
+      function renderNearbyInto(dish, titleEl, statusEl, mapsLinkEl, listEl, areaSelectEl) {
+        if (!dish || !listEl) return;
+        const hub = CITY_HUBS[state.area] || CITY_HUBS.hcm;
+        if (areaSelectEl && areaSelectEl.value !== state.area) {
+          areaSelectEl.value = state.area;
+        }
+
+        titleEl.textContent = "📍 Quán " + dish.name + " ngon gần chỗ bạn";
+
+        if (state.userLoc) {
+          statusEl.textContent = "✓ Đã định vị tạm tại trình duyệt (" +
+            state.userLoc.lat.toFixed(3) + ", " + state.userLoc.lng.toFixed(3) +
+            ") — sắp xếp theo khoảng cách gần nhất.";
+          mapsLinkEl.href = buildMapsSearchUrl(dish.name + " ngon", true);
+          mapsLinkEl.textContent = "🗺️ Mở Google Maps tìm quán " + dish.name + " gần vị trí của bạn";
+        } else {
+          statusEl.textContent = state.geoMessage ||
+            ("Đang hiển thị gợi ý minh họa tại " + hub.label + ". Bấm \"Định vị gần tôi\" hoặc mở Google Maps để tìm quán thật gần bạn.");
+          mapsLinkEl.href = buildMapsSearchUrl(dish.name + " ngon gần đây " + hub.label, false);
+          mapsLinkEl.textContent = "🗺️ Tìm quán " + dish.name + " ngon tại " + hub.label + " (Google Maps)";
+        }
+
+        const places = getSuggestedPlacesForDish(dish);
+        listEl.innerHTML = "";
+        places.forEach(function (p) {
+          const item = document.createElement("div");
+          item.className = "place-item";
+
+          const info = document.createElement("div");
+          info.className = "place-info";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "place-name";
+          nameEl.textContent = p.title;
+
+          const addrEl = document.createElement("div");
+          addrEl.className = "place-addr";
+          addrEl.textContent = p.meta;
+
+          info.appendChild(nameEl);
+          info.appendChild(addrEl);
+
+          const link = document.createElement("a");
+          link.className = "place-link";
+          link.href = p.mapsUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Chỉ đường ↗";
+
+          item.appendChild(info);
+          item.appendChild(link);
+          listEl.appendChild(item);
+        });
+      }
+
+      function renderAllNearby(dish) {
+        const targetDish = dish || getDishById(state.selectedId);
+        renderNearbyInto(targetDish, inlineNearbyTitle, inlineGeoStatus, inlineMapsLink, inlinePlacesList, inlineAreaSelect);
+        renderNearbyInto(targetDish, modalNearbyTitle, modalGeoStatus, modalMapsLink, modalPlacesList, modalAreaSelect);
+      }
+
+      function requestUserLocation() {
+        if (!navigator.geolocation) {
+          state.geoMessage = "Trình duyệt không hỗ trợ định vị GPS. Bạn vẫn có thể chọn khu vực hoặc mở Google Maps trực tiếp.";
+          renderAllNearby();
+          return;
+        }
+        state.geoMessage = "Đang xin quyền vị trí trên trình duyệt...";
+        if (inlineGeoStatus) inlineGeoStatus.textContent = state.geoMessage;
+        if (modalGeoStatus) modalGeoStatus.textContent = state.geoMessage;
+
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            state.userLoc = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude
+            };
+            state.geoMessage = "";
+
+            // Tự động chọn thành phố gần vị trí người dùng nhất nếu có trong danh sách
+            let bestCity = state.area;
+            let bestDist = Infinity;
+            Object.keys(CITY_HUBS).forEach(function (cityKey) {
+              CITY_HUBS[cityKey].spots.forEach(function (s) {
+                const d = haversineKm(state.userLoc.lat, state.userLoc.lng, s.lat, s.lng);
+                if (d < bestDist) {
+                  bestDist = d;
+                  bestCity = cityKey;
+                }
+              });
+            });
+            state.area = bestCity;
+            renderAllNearby();
+          },
+          function () {
+            state.userLoc = null;
+            state.geoMessage = "Chưa cấp quyền vị trí hoặc không lấy được GPS. Bạn hãy chọn khu vực hoặc bấm trực tiếp nút Mở Google Maps.";
+            renderAllNearby();
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+        );
+      }
+
+      function showWinnerModal(dish) {
+        if (!winnerModal || !dish) return;
+        const active = getActiveDishes();
+        const total = active.reduce(function (s, d) { return s + (state.counts[d.id] || 0); }, 0);
+        const count = state.counts[dish.id] || 0;
+        const pct = total > 0 ? ((count / total) * 100).toFixed(1).replace(".", ",") : "0";
+
+        modalAccent.style.background = dish.color;
+        modalDishName.textContent = dish.name;
+        modalDishName.style.color = dish.color;
+        modalCategory.textContent = "Nhóm: " + dish.categoryLabel;
+        modalPrice.textContent = "Giá minh họa: ~" + dish.price;
+        modalStat.textContent = "Đã trúng " + count + " lượt (" + pct + "% tổng lượt trong nhóm đang chọn)";
+        renderAllNearby(dish);
+        winnerModal.classList.add("open");
+      }
+
+      function closeWinnerModal() {
+        if (winnerModal) winnerModal.classList.remove("open");
+      }
+
+      function finishSpin(winDish) {
+        if (!winDish) return;
+        stopSpinMusic();
+        playWinFanfare();
+        state.counts[winDish.id] = (state.counts[winDish.id] || 0) + 1;
+        state.selectedId = winDish.id;
+        state.pointedId = winDish.id;
+        state.history.unshift(winDish.name);
+        if (state.history.length > 5) state.history.pop();
+
+        triggerConfetti();
+        updateResultBanner(winDish, true);
+        updateD3Chart();
+        updateSpinUI();
+        showWinnerModal(winDish);
+      }
+
+      function rotateWheelToDish(dishId) {
+        if (state.spinning) return;
+        const active = getActiveDishes();
+        const idx = active.findIndex(function (d) { return d.id === dishId; });
+        if (idx === -1) return;
+
+        state.selectedId = dishId;
+        state.pointedId = dishId;
+        const desiredBase = getTargetAngleForIndex(idx, active.length);
+        const twoPi = Math.PI * 2;
+        // Find nearest equivalent angle to avoid big jumps
+        const k = Math.round((state.wheelAngle - desiredBase) / twoPi);
+        state.targetFocusAngle = desiredBase + k * twoPi;
+
+        const dish = active[idx];
+        updateResultBanner(dish, false);
+        updateD3Chart();
+      }
+
+      function updateSpinUI() {
+        spinBtn.disabled = state.spinning;
+        spinBtn.textContent = state.spinning ? "⏳ Đang quay..." : "🎲 Quay Ngay!";
+        spinStatusEl.textContent = state.spinning ? "Vòng quay đang chạy..." : "Sẵn sàng quay";
+      }
+
+      function updateResultBanner(dish, isWin) {
+        const active = getActiveDishes();
+        const prob = (100 / active.length).toFixed(2).replace(".", ",");
+        needleLiveEl.textContent = "Kim chỉ: " + dish.name;
+        resultDot.style.background = dish.color;
+        resultTitle.textContent = (isWin ? "🎉 Hôm nay ăn: " : "Đang chọn: ") + dish.name;
+        resultMeta.textContent = "Nhóm: " + dish.categoryLabel + " · Giá tham khảo (minh họa): ~" + dish.price;
+        resultShare.textContent = "Xác suất ô: " + prob + "%";
+        if (isWin) {
+          resultBanner.classList.add("winner");
+        } else {
+          resultBanner.classList.remove("winner");
+        }
+        renderAllNearby(dish);
+      }
+
+      // =========================================================
+      // D3.JS RESPONSIVE INTERACTIVE BAR CHART + LEGEND
+      // =========================================================
+      function updateD3Chart() {
+        if (typeof d3 === "undefined") {
+          document.getElementById("d3-chart").innerHTML = "<p>Không tải được thư viện D3.js từ CDN.</p>";
+          return;
+        }
+
+        const active = getActiveDishes();
+        const query = normalizeVi(state.searchQuery.trim());
+        const displayDishes = query
+          ? active.filter(function (d) {
+              return normalizeVi(d.name).includes(query) || normalizeVi(d.categoryLabel).includes(query);
+            })
+          : active;
+
+        const totalSpins = active.reduce(function (sum, d) {
+          return sum + (state.counts[d.id] || 0);
+        }, 0);
+
+        d3CountNote.textContent = query
+          ? ("Tìm thấy " + displayDishes.length + " / " + active.length + " món")
+          : ("Hiển thị " + active.length + " món");
+
+        // Update KPI boxes
+        document.getElementById("kpi-total").textContent = String(totalSpins);
+        const topDish = active.slice().sort(function (a, b) {
+          return (state.counts[b.id] || 0) - (state.counts[a.id] || 0);
+        })[0];
+        document.getElementById("kpi-top").textContent = topDish ? topDish.shortName : "-";
+        document.getElementById("kpi-prob").textContent = (100 / active.length).toFixed(2).replace(".", ",") + "%";
+
+        const chartContainer = document.getElementById("d3-chart");
+        if (displayDishes.length === 0) {
+          d3.select(chartContainer).selectAll("*").remove();
+          chartContainer.innerHTML = "<p style='padding:16px;text-align:center;color:#64748b;font-size:0.88rem;'>Không tìm thấy món phù hợp với \"" + state.searchQuery + "\".</p>";
+          return;
+        }
+
+        const containerWidth = Math.max(270, chartContainer.clientWidth || 340);
+        const margin = { top: 10, right: 88, bottom: 26, left: containerWidth < 400 ? 96 : 116 };
+        const barHeight = displayDishes.length > 10 ? 22 : 28;
+        const gap = displayDishes.length > 10 ? 6 : 9;
+        const innerHeight = displayDishes.length * (barHeight + gap);
+        const height = margin.top + innerHeight + margin.bottom;
+        const innerWidth = Math.max(100, containerWidth - margin.left - margin.right);
+
+        d3.select(chartContainer).selectAll("*").remove();
+
+        const svg = d3.select(chartContainer)
+          .append("svg")
+          .attr("viewBox", "0 0 " + containerWidth + " " + height)
+          .attr("role", "img")
+          .attr("aria-label", "Biểu đồ số lượt quay theo món ăn");
+
+        const g = svg.append("g")
+          .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+        const maxCount = Math.max(4, d3.max(displayDishes, function (d) { return state.counts[d.id] || 0; }) || 4);
+
+        const x = d3.scaleLinear()
+          .domain([0, maxCount])
+          .nice()
+          .range([0, innerWidth]);
+
+        const y = d3.scaleBand()
+          .domain(displayDishes.map(function (d) { return d.id; }))
+          .range([0, innerHeight])
+          .padding(0.24);
+
+        // Gridlines
+        g.append("g")
+          .attr("class", "grid")
+          .selectAll("line")
+          .data(x.ticks(4))
+          .join("line")
+          .attr("x1", function (t) { return x(t); })
+          .attr("x2", function (t) { return x(t); })
+          .attr("y1", 0)
+          .attr("y2", innerHeight)
+          .attr("stroke", "#e2e8f0")
+          .attr("stroke-dasharray", "3,3");
+
+        // X Axis
+        g.append("g")
+          .attr("transform", "translate(0," + innerHeight + ")")
+          .call(d3.axisBottom(x).ticks(4).tickFormat(d3.format("d")))
+          .call(function (ax) { ax.select(".domain").attr("stroke", "#cbd5e1"); })
+          .selectAll("text")
+          .attr("fill", "#64748b")
+          .attr("font-size", "11px");
+
+        // Bars (touch/click instead of mouseover)
+        const rows = g.selectAll(".bar-row")
+          .data(displayDishes, function (d) { return d.id; })
+          .join("g")
+          .attr("class", "bar-row")
+          .attr("data-dish-id", function (d) { return d.id; })
+          .style("cursor", "pointer")
+          .on("click", function (event, d) {
+            rotateWheelToDish(d.id);
+          });
+
+        // Background track for full width touch target
+        rows.append("rect")
+          .attr("x", 0)
+          .attr("y", function (d) { return y(d.id); })
+          .attr("width", innerWidth)
+          .attr("height", y.bandwidth())
+          .attr("rx", 7)
+          .attr("fill", "#f1f5f9");
+
+        // Colored value bar
+        rows.append("rect")
+          .attr("x", 0)
+          .attr("y", function (d) { return y(d.id); })
+          .attr("height", y.bandwidth())
+          .attr("rx", 7)
+          .attr("fill", function (d) { return d.color; })
+          .attr("stroke", function (d) { return d.id === state.selectedId ? "#0f172a" : "none"; })
+          .attr("stroke-width", function (d) { return d.id === state.selectedId ? 2.2 : 0; })
+          .attr("width", 0)
+          .transition()
+          .duration(280)
+          .attr("width", function (d) {
+            const val = state.counts[d.id] || 0;
+            return val > 0 ? Math.max(8, x(val)) : 0;
+          });
+
+        // Y-axis dish names
+        rows.append("text")
+          .attr("x", -8)
+          .attr("y", function (d) { return y(d.id) + y.bandwidth() / 2; })
+          .attr("dy", "0.35em")
+          .attr("text-anchor", "end")
+          .attr("font-size", containerWidth < 400 ? "11px" : "12px")
+          .attr("font-weight", function (d) { return d.id === state.selectedId ? "700" : "600"; })
+          .attr("fill", function (d) { return d.id === state.selectedId ? "#e63946" : "#0f172a"; })
+          .text(function (d) {
+            return (d.id === state.selectedId ? "▶ " : "") + d.shortName;
+          });
+
+        // Exact count + percentage labels
+        rows.append("text")
+          .attr("x", function (d) {
+            const val = state.counts[d.id] || 0;
+            return Math.max(6, x(val)) + 7;
+          })
+          .attr("y", function (d) { return y(d.id) + y.bandwidth() / 2; })
+          .attr("dy", "0.35em")
+          .attr("font-size", "11px")
+          .attr("font-weight", "600")
+          .attr("fill", "#334155")
+          .text(function (d) {
+            const val = state.counts[d.id] || 0;
+            const pct = totalSpins > 0 ? ((val / totalSpins) * 100).toFixed(1).replace(".", ",") : "0";
+            return val + " lượt (" + pct + "%)";
+          });
+
+        // Update Detail Panel for selectedId
+        const selectedDish = active.find(function (d) { return d.id === state.selectedId; }) || active[0];
+        if (selectedDish) {
+          const val = state.counts[selectedDish.id] || 0;
+          const pct = totalSpins > 0 ? ((val / totalSpins) * 100).toFixed(1).replace(".", ",") : "0";
+          detailText.innerHTML =
+            "<strong>" + selectedDish.name + "</strong> (" + selectedDish.categoryLabel + "): " +
+            "<strong>" + val + " lượt</strong> (" + pct + "% tổng lượt) · Giá tham khảo: ~" + selectedDish.price;
+        }
+
+        // Update Legend (Chú giải): khi > 26 món hiển thị chú giải theo 5 nhóm để không tràn khung
+        const legendEl = document.getElementById("d3-legend");
+        legendEl.innerHTML = "";
+        if (displayDishes.length <= 26) {
+          displayDishes.forEach(function (d) {
+            const item = document.createElement("span");
+            item.className = "legend-item";
+            if (d.id === state.selectedId) {
+              item.style.background = "#f1f5f9";
+              item.style.fontWeight = "700";
+              item.style.color = "#0f172a";
+            }
+            const sw = document.createElement("span");
+            sw.className = "legend-swatch";
+            sw.style.background = d.color;
+            const lbl = document.createElement("span");
+            lbl.textContent = d.shortName;
+            item.appendChild(sw);
+            item.appendChild(lbl);
+            item.addEventListener("click", function () {
+              rotateWheelToDish(d.id);
+            });
+            legendEl.appendChild(item);
+          });
+        } else {
+          CATEGORY_META.forEach(function (cat) {
+            const catDishes = BASE_DISHES.filter(function (d) { return d.category === cat.key; });
+            const catSum = catDishes.reduce(function (s, d) { return s + (state.counts[d.id] || 0); }, 0);
+            const item = document.createElement("span");
+            item.className = "legend-item";
+            const sw = document.createElement("span");
+            sw.className = "legend-swatch";
+            sw.style.background = cat.color;
+            const lbl = document.createElement("span");
+            lbl.textContent = cat.label + " (" + catDishes.length + " món · " + catSum + " lượt)";
+            item.appendChild(sw);
+            item.appendChild(lbl);
+            item.addEventListener("click", function () {
+              const btn = document.querySelector('#category-filters button[data-filter="' + cat.key + '"]');
+              if (btn) btn.click();
+            });
+            legendEl.appendChild(item);
+          });
+        }
+
+        // Cuộn thanh của món đang chọn vào vùng nhìn thấy nếu nằm ngoài khung cuộn
+        const selectedIndex = displayDishes.findIndex(function (d) { return d.id === state.selectedId; });
+        if (selectedIndex >= 0 && d3Scroll && d3Scroll.scrollHeight > d3Scroll.clientHeight) {
+          const rowTop = margin.top + selectedIndex * (barHeight + gap);
+          const viewTop = d3Scroll.scrollTop;
+          const viewBottom = viewTop + d3Scroll.clientHeight;
+          if (rowTop < viewTop || rowTop + barHeight > viewBottom) {
+            d3Scroll.scrollTop = Math.max(0, rowTop - d3Scroll.clientHeight / 2 + barHeight / 2);
+          }
+        }
+
+        // Update History Chips
+        historyRow.innerHTML = "<span>Lịch sử gần nhất:</span>";
+        state.history.forEach(function (name) {
+          const chip = document.createElement("span");
+          chip.className = "history-chip";
+          chip.textContent = name;
+          historyRow.appendChild(chip);
+        });
+      }
+
+      // =========================================================
+      // EVENTS & RESPONSIVE RESIZE
+      // =========================================================
+      spinBtn.addEventListener("click", startSpin);
+
+      dragModeBtn.addEventListener("click", function () {
+        if (viewState.dragMode === "orbit360") {
+          viewState.dragMode = "wheel360";
+          dragModeBtn.textContent = "🎯 Kéo: Xoay mặt vòng (360°)";
+          dragModeBtn.classList.add("active");
+          dragModeNote.textContent = "Kéo vòng tròn trên đĩa để quay 360° bằng tay";
+          hudHint.textContent = "🎯 Xoay mặt đĩa 360° · Vẩy nhanh để thả quay";
+        } else {
+          viewState.dragMode = "orbit360";
+          dragModeBtn.textContent = "🔄 Kéo: Xoay 3D 360°";
+          dragModeBtn.classList.remove("active");
+          dragModeNote.textContent = "Kéo trên khung để xoay 3D đủ 360°";
+          hudHint.textContent = "👆 Kéo xoay 3D 360° · Chạm vòng để quay";
+        }
+      });
+
+      resetViewBtn.addEventListener("click", function () {
+        // Đưa góc xoay 360° về trong [-PI, PI] rồi trượt mượt về chính diện
+        const twoPi = Math.PI * 2;
+        viewState.rotY = ((viewState.rotY % twoPi) + twoPi * 1.5) % twoPi - Math.PI;
+        viewState.targetRotX = 0.18;
+        viewState.targetRotY = 0.0;
+      });
+
+      if (soundBtn) {
+        soundBtn.addEventListener("click", function () {
+          state.soundEnabled = !state.soundEnabled;
+          soundBtn.textContent = state.soundEnabled ? "🔊 Nhạc quay: Bật" : "🔇 Nhạc quay: Tắt";
+          soundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+          if (state.soundEnabled) {
+            ensureAudioContext();
+            if (state.spinning) startSpinMusic();
+          } else {
+            stopSpinMusic();
+          }
+        });
+      }
+
+      resetBtn.addEventListener("click", function () {
+        state.searchQuery = "";
+        if (dishSearchInput) dishSearchInput.value = "";
+        resetSampleData();
+        rebuildWheel3D();
+      });
+
+      if (dishSearchInput) {
+        dishSearchInput.addEventListener("input", function (e) {
+          state.searchQuery = e.target.value || "";
+          updateD3Chart();
+        });
+      }
+
+      focusDishBtn.addEventListener("click", function () {
+        rotateWheelToDish(state.selectedId);
+      });
+
+      retryWebglBtn.addEventListener("click", initThreeScene);
+
+      if (inlineGeoBtn) inlineGeoBtn.addEventListener("click", requestUserLocation);
+      if (modalGeoBtn) modalGeoBtn.addEventListener("click", requestUserLocation);
+      if (inlineAreaSelect) {
+        inlineAreaSelect.addEventListener("change", function (e) {
+          state.area = e.target.value;
+          state.userLoc = null;
+          state.geoMessage = "";
+          renderAllNearby();
+        });
+      }
+      if (modalAreaSelect) {
+        modalAreaSelect.addEventListener("change", function (e) {
+          state.area = e.target.value;
+          state.userLoc = null;
+          state.geoMessage = "";
+          renderAllNearby();
+        });
+      }
+
+      if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeWinnerModal);
+      if (modalOkBtn) modalOkBtn.addEventListener("click", closeWinnerModal);
+      if (modalRespinBtn) {
+        modalRespinBtn.addEventListener("click", function () {
+          closeWinnerModal();
+          startSpin();
+        });
+      }
+      if (winnerModal) {
+        winnerModal.addEventListener("click", function (e) {
+          if (e.target === winnerModal) closeWinnerModal();
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeWinnerModal();
+      });
+
+      document.getElementById("category-filters").addEventListener("click", function (e) {
+        const btn = e.target.closest("button[data-filter]");
+        if (!btn || state.spinning) return;
+        const nextFilter = btn.getAttribute("data-filter");
+        if (nextFilter === state.filter) return;
+
+        state.filter = nextFilter;
+        document.querySelectorAll("#category-filters .btn").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+
+        const active = getActiveDishes();
+        if (!active.some(function (d) { return d.id === state.selectedId; })) {
+          state.selectedId = active[0].id;
+        }
+        state.pointedId = state.selectedId;
+        state.targetFocusAngle = null;
+
+        rebuildWheel3D();
+        updateResultBanner(getDishById(state.selectedId), false);
+        updateD3Chart();
+      });
+
+      // ResizeObserver để Three.js và D3.js luôn vừa khung trên mọi màn hình
+      if (typeof ResizeObserver !== "undefined") {
+        const stageObserver = new ResizeObserver(function () {
+          if (renderer && camera) {
+            const w = stageBox.clientWidth || 360;
+            const h = stageBox.clientHeight || 340;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h);
+          }
+        });
+        stageObserver.observe(stageBox);
+
+        const chartObserver = new ResizeObserver(function () {
+          updateD3Chart();
+        });
+        chartObserver.observe(document.getElementById("d3-chart"));
+      }
+
+      // Khởi tạo ứng dụng
+      resetSampleData();
+      initThreeScene();
+    })();
+  </script>
+</body>
+</html>
